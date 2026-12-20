@@ -1,0 +1,15 @@
+{
+  "name": "skillswap-mern",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SkillSwap - peer skill exchange platform for students (MERN stack)",
+  "scripts": {
+    "dev": "concurrently \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "start": "npm start --prefix server",
+    "seed": "npm run seed --prefix server",
+    "test": "npm test --prefix server",
+    "build": "npm run build --prefix client",
+    "install:all": "npm install --prefix server && npm install --prefix client"
+  },
+  "devDependencies": { "concurrently": "^9.1.0" }
+}
