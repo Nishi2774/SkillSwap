@@ -30,3 +30,23 @@ describe('NotificationBell', () => {
     expect(screen.getByRole('link', { name:/View all notifications/ })).toBeInTheDocument();
   });
 });
+
+describe('NotificationBell audit fixes', () => {
+  test('shows an error (not fake-empty) when loading fails, with aria-expanded', async () => {
+    notificationsApi.list.mockRejectedValue(new Error('Cannot reach the server'));
+    render(
+      <MemoryRouter>
+        <SocketContext.Provider value={{ onlineIds:new Set(), unreadNotifications:0, unreadMessages:0,
+          refreshCounts:vi.fn(), setUnreadNotifications:vi.fn(), setUnreadMessages:vi.fn() }}>
+          <NotificationBell />
+        </SocketContext.Provider>
+      </MemoryRouter>
+    );
+    const bell = screen.getByRole('button', { name:/Notifications/ });
+    expect(bell).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(bell);
+    expect(bell).toHaveAttribute('aria-expanded', 'true');
+    expect(await screen.findByText('Cannot reach the server')).toBeInTheDocument();
+    expect(screen.queryByText('No notifications yet.')).not.toBeInTheDocument();
+  });
+});

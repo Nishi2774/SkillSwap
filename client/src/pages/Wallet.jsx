@@ -98,10 +98,11 @@ export function FairnessView({ fairness, wallet }) {
 export default function Wallet() {
   const { toast } = useToast();
   const [data, setData] = useState(null);
+  const [loadError, setLoadError] = useState('');
   const [page, setPage] = useState(1);
 
   const load = useCallback(() => {
-    creditsApi.wallet(page).then(setData).catch((err) => toast(err.message, 'error'));
+    creditsApi.wallet(page).then((d) => { setData(d); setLoadError(''); }).catch((err) => { setLoadError(err.message); toast(err.message, 'error'); });
   }, [page, toast]);
   useEffect(() => { load(); }, [load]);
 
@@ -113,7 +114,13 @@ export default function Wallet() {
         Credits make exchanges fair even when skills differ: teach for an hour, earn 1 credit,
         then spend it learning from someone else. New students start with a welcome grant.
       </p>
-      {!data ? <Skeleton rows={3} label="Loading wallet…" /> : (
+      {loadError && !data ? (
+        <section className="card" role="alert">
+          <h2>Couldn't load your wallet</h2>
+          <p className="muted">{loadError}</p>
+          <button className="btn btn-primary" onClick={load}>Try again</button>
+        </section>
+      ) : !data ? <Skeleton rows={3} label="Loading wallet…" /> : (
         <>
           <WalletSummary wallet={data.wallet} />
           <CreditRules rules={data.rules} />

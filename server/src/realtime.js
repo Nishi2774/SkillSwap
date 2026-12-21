@@ -14,7 +14,7 @@ const emitToUser = (userId, event, payload) => {
 };
 
 const initSocket = (httpServer) => {
-  const origins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173').split(',').map((s) => s.trim());
+  const origins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173').split(',').map((s) => s.trim().replace(/\/$/, ''));
   io = new Server(httpServer, { cors: { origin: origins, credentials: true } });
 
   io.use((socket, next) => {

@@ -12,6 +12,7 @@ export default function Communities() {
   const { toast } = useToast();
   const navigate = useNavigate();
   const [communities, setCommunities] = useState(null);
+  const [loadError, setLoadError] = useState('');
   const [search, setSearch] = useState('');
   const [type, setType] = useState('');
   const [mine, setMine] = useState(false);
@@ -21,8 +22,8 @@ export default function Communities() {
 
   const load = useCallback(() => {
     communitiesApi.list({ search, type, mine })
-      .then((d) => setCommunities(d.communities))
-      .catch((err) => toast(err.message, 'error'));
+      .then((d) => { setCommunities(d.communities); setLoadError(''); })
+      .catch((err) => { setLoadError(err.message); toast(err.message, 'error'); });
   }, [search, type, mine, toast]);
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t); }, [load]);
 
@@ -89,7 +90,10 @@ export default function Communities() {
         </label>
       </section>
 
-      {communities === null ? <Skeleton rows={3} label="Loading communities…" />
+      {loadError && communities === null ? (
+          <EmptyState icon="⚠️" title="Couldn't load communities" message={loadError}
+            actionLabel="Try again" onAction={load} />
+        ) : communities === null ? <Skeleton rows={3} label="Loading communities…" />
         : communities.length === 0 ? (
           <EmptyState icon="🏫" title="No communities found"
             message="Start one for your campus or club and organise your first skill-sharing event."

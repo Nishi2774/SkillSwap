@@ -7,7 +7,7 @@ export default function Avatar({ user, size=56, showOnline=false, online=false }
       {user?.avatarUrl
         ? <img className="avatar-img" src={resolveAvatar(user.avatarUrl)} alt={user.name} />
         : <span className="avatar-fallback" style={{ fontSize:size*0.36 }}>{initials}</span>}
-      {showOnline && <span className={`presence-dot ${online ? 'online' : ''}`} aria-label={online ? 'Online' : 'Offline'} />}
+      {showOnline && <span className={`presence-dot ${online ? 'online' : ''}`} role="img" aria-label={online ? 'Online' : 'Offline'} />}
     </span>
   );
 }

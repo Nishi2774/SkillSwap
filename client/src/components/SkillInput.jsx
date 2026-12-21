@@ -12,15 +12,15 @@ export default function SkillInput({ label, skills, onChange }) {
       <legend>{label}</legend>
       {skills.map((skill, i) => (
         <div className="skill-input-row" key={i}>
-          <input value={skill.name} placeholder="Skill name" required
+          <input value={skill.name} placeholder="Skill name" aria-label={`${label} ${i + 1} name`} required
             onChange={(e) => update(i, 'name', e.target.value)} />
-          <select value={skill.category} onChange={(e) => update(i, 'category', e.target.value)}>
+          <select aria-label={`${label} ${i + 1} category`} value={skill.category} onChange={(e) => update(i, 'category', e.target.value)}>
             {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
           </select>
-          <select value={skill.level} onChange={(e) => update(i, 'level', e.target.value)}>
+          <select aria-label={`${label} ${i + 1} level`} value={skill.level} onChange={(e) => update(i, 'level', e.target.value)}>
             {['Beginner', 'Intermediate', 'Advanced'].map((l) => <option key={l}>{l}</option>)}
           </select>
-          <button type="button" className="btn btn-ghost btn-small" onClick={() => remove(i)} aria-label="Remove skill">✕</button>
+          <button type="button" className="btn btn-ghost btn-small" onClick={() => remove(i)} aria-label={`Remove skill ${skill.name || i + 1}`}>✕</button>
         </div>
       ))}
       <button type="button" className="btn btn-ghost btn-small" onClick={add}>+ Add skill</button>

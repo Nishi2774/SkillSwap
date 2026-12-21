@@ -21,9 +21,9 @@ export default function ReviewForm({ exchange, otherName, onDone }) {
   };
   return (
     <form className="review-form" onSubmit={submit}>
-      <label>Rate {otherName}</label>
+      <span id="review-rating-label">Rate {otherName}</span>
       <StarRating value={rating} onRate={setRating} />
-      <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={2}
+      <textarea aria-label={`Review comment for ${otherName}`} value={comment} onChange={(e) => setComment(e.target.value)} rows={2}
         maxLength={600} placeholder="How was the swap? (optional)" />
       <button className="btn btn-primary btn-small" disabled={busy}>{busy ? 'Submitting…' : 'Submit review'}</button>
     </form>

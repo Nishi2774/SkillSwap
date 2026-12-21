@@ -4,7 +4,7 @@ services:
   mongo:
     image: mongo:7
     volumes: [mongo-data:/data/db]
-    ports: ["27017:27017"]
+    ports: ["127.0.0.1:27017:27017"]
   server:
     build: ./server
     environment:
@@ -14,6 +14,7 @@ services:
       CLIENT_ORIGIN: http://localhost:5173
     ports: ["5000:5000"]
     volumes: [uploads:/app/uploads]
+    restart: unless-stopped
     depends_on: [mongo]
   client:
     build:

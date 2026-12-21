@@ -44,3 +44,18 @@ describe('VerifiedBadge', () => {
     expect(container).toBeEmptyDOMElement();
   });
 });
+
+describe('ConfirmDialog audit fixes', () => {
+  it('focuses Cancel (not the danger confirm) on open for danger dialogs', () => {
+    render(<ConfirmDialog open title="Delete photo?" message="Gone forever."
+      confirmLabel="Delete" danger onConfirm={() => {}} onCancel={() => {}} />);
+    expect(document.activeElement).toBe(screen.getByText('Cancel'));
+  });
+  it('ignores Escape while busy', () => {
+    const onCancel = vi.fn();
+    render(<ConfirmDialog open busy title="Working" message="Wait"
+      confirmLabel="Go" onConfirm={() => {}} onCancel={onCancel} />);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+});

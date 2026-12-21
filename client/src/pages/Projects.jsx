@@ -12,6 +12,7 @@ export default function Projects() {
   const { toast } = useToast();
   const navigate = useNavigate();
   const [projects, setProjects] = useState(null);
+  const [loadError, setLoadError] = useState('');
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
   const [status, setStatus] = useState('');
@@ -25,8 +26,8 @@ export default function Projects() {
 
   const load = useCallback(() => {
     projectsApi.list({ search, category, status, mine })
-      .then((d) => setProjects(d.projects))
-      .catch((err) => toast(err.message, 'error'));
+      .then((d) => { setProjects(d.projects); setLoadError(''); })
+      .catch((err) => { setLoadError(err.message); toast(err.message, 'error'); });
   }, [search, category, status, mine, toast]);
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t); }, [load]);
 
@@ -102,7 +103,10 @@ export default function Projects() {
         </label>
       </section>
 
-      {projects === null ? <Skeleton rows={3} label="Loading projects…" />
+      {loadError && projects === null ? (
+          <EmptyState icon="⚠️" title="Couldn't load projects" message={loadError}
+            actionLabel="Try again" onAction={load} />
+        ) : projects === null ? <Skeleton rows={3} label="Loading projects…" />
         : projects.length === 0 ? (
           <EmptyState icon="🛠️" title="No projects found"
             message="Try a different search, or start the first project and invite complementary skills."

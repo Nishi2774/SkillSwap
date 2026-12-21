@@ -20,10 +20,12 @@ export default function Sessions() {
   const { toast } = useToast();
   const [mentorships, setMentorships] = useState(null);
   const [sessions, setSessions] = useState(null);
+  const [loadError, setLoadError] = useState('');
   const [tab, setTab] = useState('upcoming');
   const [sessionForm, setSessionForm] = useState({});
   const [goalDraft, setGoalDraft] = useState({});
   const [confirm, setConfirm] = useState(null);
+  const [ask, setAsk] = useState(null); // {title,message,confirmLabel,run}
   const [dispute, setDispute] = useState(null); // session being disputed
   const [disputeReason, setDisputeReason] = useState('');
   const [disputeBusy, setDisputeBusy] = useState(false);
@@ -33,7 +35,8 @@ export default function Sessions() {
       const [m, s] = await Promise.all([mentorshipsApi.list(), sessionsApi.list()]);
       setMentorships(m.mentorships);
       setSessions(s.sessions);
-    } catch (err) { toast(err.message, 'error'); }
+      setLoadError('');
+    } catch (err) { setLoadError(err.message); toast(err.message, 'error'); }
   }, [toast]);
   useEffect(() => { load(); }, [load]);
 
@@ -88,7 +91,7 @@ export default function Sessions() {
     if (session.status === 'proposed') {
       return proposedByMe ? (
         <button className="btn btn-ghost btn-small"
-          onClick={() => act(() => sessionsApi.updateStatus(session._id, 'cancelled'), 'Proposal withdrawn')}>
+          onClick={() => setAsk({ title: 'Withdraw this proposal?', message: 'Your partner will be notified. This cannot be undone.', confirmLabel: 'Withdraw proposal', run: () => act(() => sessionsApi.updateStatus(session._id, 'cancelled'), 'Proposal withdrawn') })}>
           Withdraw proposal
         </button>
       ) : (
@@ -98,7 +101,7 @@ export default function Sessions() {
             Confirm session
           </button>
           <button className="btn btn-ghost btn-small"
-            onClick={() => act(() => sessionsApi.updateStatus(session._id, 'declined'), 'Session declined')}>
+            onClick={() => setAsk({ title: 'Decline this session?', message: 'Your partner will be notified. This cannot be undone.', confirmLabel: 'Decline session', run: () => act(() => sessionsApi.updateStatus(session._id, 'declined'), 'Session declined') })}>
             Decline
           </button>
         </>
@@ -134,7 +137,7 @@ export default function Sessions() {
             Mark complete ({session.durationHours} credit{session.durationHours === 1 ? '' : 's'})
           </button>
           <button className="btn btn-ghost btn-small"
-            onClick={() => act(() => sessionsApi.updateStatus(session._id, 'cancelled'), 'Session cancelled')}>
+            onClick={() => setAsk({ title: 'Cancel this confirmed session?', message: 'Your partner will be notified and no credits will move. This cannot be undone.', confirmLabel: 'Cancel session', run: () => act(() => sessionsApi.updateStatus(session._id, 'cancelled'), 'Session cancelled') })}>
             Cancel
           </button>
           <Link className="btn btn-ghost btn-small" to="/chat">Chat</Link>
@@ -157,7 +160,10 @@ export default function Sessions() {
       <WalletSummary balance={user.creditBalance} />
 
       <h2>Your mentorships</h2>
-      {mentorships === null ? <Skeleton rows={3} label="Loading mentorships…" />
+      {loadError && mentorships === null ? (
+          <EmptyState icon="⚠️" title="Couldn't load sessions" message={loadError}
+            actionLabel="Try again" onAction={load} />
+        ) : mentorships === null ? <Skeleton rows={3} label="Loading mentorships…" />
         : mentorships.length === 0 ? (
           <EmptyState icon="🧭" title="No mentorships yet"
             message="Find a student who teaches what you want to learn and request mentorship from their profile."
@@ -190,7 +196,7 @@ export default function Sessions() {
                     Accept mentorship
                   </button>
                   <button className="btn btn-ghost btn-small"
-                    onClick={() => act(() => mentorshipsApi.updateStatus(m._id, 'declined'), 'Mentorship declined')}>
+                    onClick={() => setAsk({ title: 'Decline this mentorship?', message: 'The student will be notified. This cannot be undone.', confirmLabel: 'Decline mentorship', run: () => act(() => mentorshipsApi.updateStatus(m._id, 'declined'), 'Mentorship declined') })}>
                     Decline
                   </button>
                 </div>
@@ -217,7 +223,7 @@ export default function Sessions() {
               {m.status === 'active' && (
                 <>
                   <div className="row-gap">
-                    <input placeholder="Add a learning goal" maxLength={200}
+                    <input placeholder="Add a learning goal" aria-label="Add a learning goal" maxLength={200}
                       value={goalDraft[m._id] || ''}
                       onChange={(e) => setGoalDraft({ ...goalDraft, [m._id]: e.target.value })} />
                     <button className="btn btn-ghost btn-small" onClick={() => addGoal(m)}>Add goal</button>
@@ -261,7 +267,7 @@ export default function Sessions() {
           Past ({past.length})
         </button>
       </div>
-      {sessions === null ? <Skeleton rows={2} label="Loading sessions…" />
+      {sessions === null && !loadError ? <Skeleton rows={2} label="Loading sessions…" />
         : shownSessions.length === 0 ? (
           <EmptyState icon="📅" title={tab === 'upcoming' ? 'No upcoming sessions' : 'No past sessions'}
             message={tab === 'upcoming'
@@ -277,6 +283,9 @@ export default function Sessions() {
           </div>
         )}
 
+      <ConfirmDialog open={Boolean(ask)} danger title={ask?.title || ''} message={ask?.message || ''}
+        confirmLabel={ask?.confirmLabel || 'Confirm'} onCancel={() => setAsk(null)}
+        onConfirm={async () => { const run = ask.run; setAsk(null); await run(); }} />
       <ConfirmDialog open={Boolean(confirm)} title="Complete this session?"
         message={confirm
           ? (String(confirm.teacher?._id || confirm.teacher) === String(user._id)

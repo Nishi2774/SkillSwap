@@ -18,6 +18,7 @@ export default function ProjectDetail() {
   const [applyForm, setApplyForm] = useState({ role: '', message: '' });
   const [taskForm, setTaskForm] = useState({ title: '', description: '', assignee: '' });
   const [confirmComplete, setConfirmComplete] = useState(false);
+  const [declineApp, setDeclineApp] = useState(null);
 
   const load = useCallback(() => {
     projectsApi.get(id).then((d) => setProject(d.project)).catch((err) => setError(err.message));
@@ -113,7 +114,7 @@ export default function ProjectDetail() {
                     Accept
                   </button>
                   <button className="btn btn-ghost btn-small"
-                    onClick={() => act(() => projectsApi.decide(id, a._id, 'rejected'), 'Application declined')}>
+                    onClick={() => setDeclineApp(a)}>
                     Decline
                   </button>
                 </div>
@@ -178,6 +179,10 @@ export default function ProjectDetail() {
         )}
       </section>
 
+      <ConfirmDialog open={Boolean(declineApp)} danger title="Decline this application?"
+        message={declineApp ? `${declineApp.user?.name} will be notified. This cannot be undone.` : ''}
+        confirmLabel="Decline application" onCancel={() => setDeclineApp(null)}
+        onConfirm={async () => { const a = declineApp; setDeclineApp(null); await act(() => projectsApi.decide(id, a._id, 'rejected'), 'Application declined'); }} />
       <ConfirmDialog open={confirmComplete} title="Mark this project complete?"
         message="The team will be notified and can add the work to their portfolios as proof of skills."
         confirmLabel="Complete project"

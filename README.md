@@ -282,9 +282,10 @@ open eligibility beyond the pilot college and onboard organisations across Pune.
   responsive layout, loading/empty states, toasts and inline form errors.
 
 - Consistent design system (colour/spacing/typography tokens) across landing,
-  dashboard, cards, navigation, profiles, chat and auth; fully responsive —
+  dashboard, cards, navigation, profiles, chat and auth; responsive layout —
   collapsible mobile nav, stacked cards, chat list ↔ conversation views on phones,
-  44px tap targets, no horizontal scrolling.
+  44px primary/small button and icon tap targets (CSS-audited; real-device visual
+  testing still recommended before launch).
 - Trust & usability: verified-swap badges (only from mutually confirmed completions),
   confirmation dialogs before reject/cancel/complete/remove-photo, clear empty states
   with next actions, loading skeletons, and human-readable error messages.
@@ -298,7 +299,7 @@ open eligibility beyond the pilot college and onboard organisations across Pune.
 - **Automated tests** — backend integration tests (node:test + Supertest +
   mongodb-memory-server + socket.io-client) and frontend tests (Vitest + React Testing
   Library).
-- **Deployment-ready** — Dockerfiles + docker-compose, Render blueprint for the API,
+- **Deployment configs included (not yet deployed)** — Dockerfiles + docker-compose, Render blueprint for the API,
   Vercel/Netlify configs for the client, production env handling (CORS origins, API and
   socket URLs from env), and a health endpoint.
 - **Seed data** — 8 demo students with availability/goals, starter credits, exchanges,
@@ -453,7 +454,7 @@ skillswap-mern/
 
 ### Prerequisites
 
-- Node.js 18+ and npm
+- Node.js 20 LTS recommended (18+ works) and npm
 - MongoDB running locally (`mongodb://127.0.0.1:27017`) **or** a MongoDB Atlas connection string
 
 ### 1. Install dependencies
@@ -557,6 +558,7 @@ npm run build                 # outputs client/dist
 
 ```bash
 JWT_SECRET=$(openssl rand -hex 32) docker compose up --build   # mongo + API (:5000) + web (:5173)
+docker compose up --build
 ```
 
 Docker Compose refuses to start without `JWT_SECRET` set — no secret is hardcoded.
@@ -683,7 +685,7 @@ npm run test:client   # Vitest component/page tests only
   certificate validation, application lifecycle/duplicates/rejection-reason/team cap,
   the terms-acceptance workspace gate, task/submission authorisation, feedback-required
   completion, idempotent credit payout, report + admin moderation, suspend-closes-
-  challenges, and extended stats. **Current counts: backend 63/63, frontend 35/35**, all green after integration.
+  challenges, and extended stats. **Current counts: backend 63/63, frontend 38/38**, all green after integration.
 - **Frontend** (`client/src/test/`): Vitest + React Testing Library — student card
   (match/rating/verified/social/initials, swap form), login validation + error handling,
   browse pagination + search/category filters, notification bell unread badge + dropdown,
@@ -713,7 +715,7 @@ cases (invalid input, duplicate requests, chatting before acceptance).
 
 ## Deployment
 
-The app is deployment-ready; actually deploying needs your own accounts (nothing is
+Deployment configs and a step-by-step guide are included; actually deploying needs your own accounts (nothing is
 deployed automatically from this repo). Recommended free-tier story, click by click:
 
 1. **Database — MongoDB Atlas** (mongodb.com/atlas): create a free M0 cluster →
@@ -729,7 +731,7 @@ deployed automatically from this repo). Recommended free-tier story, click by cl
    `CLOUDINARY_*` values, and optionally `SMTP_*` / `MAIL_FROM` for real emails.
    `JWT_SECRET` is generated for you — never reuse a local/dev secret in production.
    Health check: `https://<your-api>.onrender.com/api/health`.
-4. **Client — Vercel** (vercel.com; Netlify works the same): *Add New → Project* →
+4. **Client — Vercel** (vercel.com; for Netlify set the site base directory to `client` so `client/netlify.toml` is picked up): *Add New → Project* →
    import this repo → set **Root Directory** to `client` → env vars
    `VITE_API_URL=https://<your-api>.onrender.com/api` and
    `VITE_SOCKET_URL=https://<your-api>.onrender.com` → Deploy.
@@ -758,41 +760,42 @@ runs (uploads persist in a Docker volume).
 
 ## Screenshots
 
-<!-- TODO (Nishi): run the app, take screenshots, save them in docs/screenshots/
-     with these filenames, then delete this comment. The image links below
-     will then render on GitHub. -->
+> **TODO (Nishi):** screenshots are not captured yet, so the table below lists the
+> filenames to add instead of embedding broken images. Capture them (instructions
+> below), save into `docs/screenshots/`, then replace each filename with an image
+> embed like `![Landing page](docs/screenshots/landing.png)`.
 
 | Landing page (Learn. Teach. Build.) | Discover students (match %) |
 |---|---|
-| ![Landing page](docs/screenshots/landing.png) | ![Discover students](docs/screenshots/browse.png) |
+| `docs/screenshots/landing.png` | `docs/screenshots/browse.png` |
 
 | Discover — Perfect Swap badge + filter | My Outcomes (verified experience) |
 |---|---|
-| ![Perfect Swap](docs/screenshots/perfect-swap.png) | ![My Outcomes](docs/screenshots/outcomes.png) |
+| `docs/screenshots/perfect-swap.png` | `docs/screenshots/outcomes.png` |
 
 | Dashboard (stats + requests) | Profile (completion + avatar) |
 |---|---|
-| ![Dashboard](docs/screenshots/dashboard.png) | ![Profile](docs/screenshots/profile.png) |
+| `docs/screenshots/dashboard.png` | `docs/screenshots/profile.png` |
 
 | Real-time chat | Notifications |
 |---|---|
-| ![Chat](docs/screenshots/chat.png) | ![Notifications](docs/screenshots/notifications.png) |
+| `docs/screenshots/chat.png` | `docs/screenshots/notifications.png` |
 
 | Mentorship & sessions | Projects |
 |---|---|
-| ![Sessions](docs/screenshots/sessions.png) | ![Projects](docs/screenshots/projects.png) |
+| `docs/screenshots/sessions.png` | `docs/screenshots/projects.png` |
 
 | Wallet (skill credits) | Communities |
 |---|---|
-| ![Wallet](docs/screenshots/wallet.png) | ![Communities](docs/screenshots/communities.png) |
+| `docs/screenshots/wallet.png` | `docs/screenshots/communities.png` |
 
 | Challenges (compensation badges) | Organisation dashboard (verification) |
 |---|---|
-| ![Challenges](docs/screenshots/challenges.png) | ![Organisation dashboard](docs/screenshots/organisation.png) |
+| `docs/screenshots/challenges.png` | `docs/screenshots/organisation.png` |
 
 | Challenge workspace | Admin moderation queue |
 |---|---|
-| ![Challenge workspace](docs/screenshots/workspace.png) | ![Admin dashboard](docs/screenshots/admin.png) |
+| `docs/screenshots/workspace.png` | `docs/screenshots/admin.png` |
 
 How to capture: run `npm run seed` and `npm run dev`, open http://localhost:5173,
 log in as the demo user, and screenshot Landing, Discover (incl. a Perfect Swap card
@@ -803,6 +806,10 @@ dashboard (log in as `ngo@skillswap.dev`), Workspace and Admin (log in as
 with the filenames used above.
 
 ## Known limitations
+
+- **Demo seed accounts:** seeding creates accounts with the published demo password
+  (including an admin). Never seed a public deployment with demo data, or rotate/
+  delete those accounts immediately after seeding.
 
 - **Avatar storage:** local disk by default (`server/uploads/`), which is ephemeral on
   hosts like Render's free tier. Set the three `CLOUDINARY_*` env vars for persistent

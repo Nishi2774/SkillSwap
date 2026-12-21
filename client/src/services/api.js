@@ -1,3 +1,7 @@
+if (import.meta.env.PROD && !import.meta.env.VITE_API_URL) {
+  // Fail loudly instead of silently calling localhost from a deployed site.
+  console.error('[SkillSwap] VITE_API_URL is not set for this production build — API calls will fail. Set it in your hosting dashboard and redeploy.');
+}
 const BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 export const API_ORIGIN = BASE.replace(/\/api\/?$/, '');
 export const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || API_ORIGIN;

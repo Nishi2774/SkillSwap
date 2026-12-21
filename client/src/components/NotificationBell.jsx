@@ -8,20 +8,28 @@ export default function NotificationBell() {
   const { unreadNotifications, setUnreadNotifications, refreshCounts } = useSocket();
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState('');
+  const btnRef = useRef(null);
   const ref = useRef(null);
   const navigate = useNavigate();
 
   useEffect(() => {
     const close = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    const onKey = (e) => { if (e.key === 'Escape') { setOpen(false); btnRef.current?.focus(); } };
     document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', onKey); };
   }, []);
 
   const toggle = async () => {
     const next = !open;
     setOpen(next);
     if (next) {
-      try { const d = await notificationsApi.list(1, 8); setItems(d.notifications); } catch { setItems([]); }
+      setLoading(true); setLoadError('');
+      try { const d = await notificationsApi.list(1, 8); setItems(d.notifications); }
+      catch (err) { setLoadError(err.message || 'Could not load notifications'); }
+      finally { setLoading(false); }
     }
   };
   const openItem = async (n) => {
@@ -42,7 +50,7 @@ export default function NotificationBell() {
 
   return (
     <div className="bell-wrap" ref={ref}>
-      <button className="icon-btn" onClick={toggle} aria-label={`Notifications${unreadNotifications ? `, ${unreadNotifications} unread` : ''}`}>
+      <button ref={btnRef} className="icon-btn" onClick={toggle} aria-expanded={open} aria-haspopup="true" aria-label={`Notifications${unreadNotifications ? `, ${unreadNotifications} unread` : ''}`}>
         <span aria-hidden="true">🔔</span>
         {unreadNotifications > 0 && <span className="count-badge">{unreadNotifications}</span>}
       </button>
@@ -52,7 +60,9 @@ export default function NotificationBell() {
             <strong>Notifications</strong>
             <button className="link-btn" onClick={markAll}>Mark all read</button>
           </div>
-          {items.length === 0 && <p className="muted small pad">No notifications yet.</p>}
+          {loading && <p className="muted small pad" role="status">Loading notifications…</p>}
+          {!loading && loadError && <p className="muted small pad" role="alert">{loadError}</p>}
+          {!loading && !loadError && items.length === 0 && <p className="muted small pad">No notifications yet.</p>}
           {items.map((n) => (
             <button key={n._id} className={`bell-item ${n.isRead ? '' : 'unread'}`} onClick={() => openItem(n)}>
               <span>{n.title}</span>
