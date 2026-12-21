@@ -78,9 +78,8 @@ challenge from a verified local organisation.
   and React routes, **email verification** and **forgot/reset password** (hashed, expiring
   tokens; reset responses never reveal whether an email exists).
 - **Intelligent skill matching (v2)** — weighted, explainable scoring in
-  `server/src/utils/matching.js`: they teach what you want (35), you teach what they
-  want (25), availability overlap + session-mode fit (15), experience-level fit (10),
-  shared learning goals (10), reputation (5). Signals without data are excluded and
+  `server/src/utils/matching.js`: reciprocal fit (35), they teach what you want (30), availability overlap + session-mode fit (12), experience-level fit (8),
+  shared learning goals (8), reputation (7). Signals without data are excluded and
   weights renormalised; no skill overlap = no match. Cards show the match %,
   a score breakdown and human reasons ("Teaches UI Design, which you want to learn",
   "Both free Sat evenings"). Profiles carry **availability** (day/time slots),
@@ -205,7 +204,9 @@ the database on every request, so a token can never upgrade itself):
 | **Administrator** | Verify/reject/suspend organisations, moderate challenges, resolve reports, view metrics |
 
 Admin accounts are **never self-service** — registration only accepts `student` or
-`organisation`; admins are created by the seed script / directly in the database.
+`organisation`. The first production admin is created by the secure env-based
+bootstrap below (`ADMIN_EMAIL` / `ADMIN_PASSWORD`); locally, the seed script
+creates a demo admin.
 
 - **Organisation registration & verification** — separate organisation accounts with a
   profile (type, description, website, Pune city/area, contact email, logo upload via
@@ -490,6 +491,7 @@ cp client/.env.example client/.env
 | `API_RATE_LIMIT` / `AUTH_RATE_LIMIT` | Optional: requests per 15 min (defaults 300 / 30) | `300` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Optional SMTP for real verification/reset emails. Without them, email links are logged to the server console (dev mode) | — |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Optional persistent avatar storage. When all three are set, avatars upload to Cloudinary (signed REST upload) and survive redeploys; otherwise local disk (`server/uploads/`) is used | — |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` (optional) | Optional admin bootstrap: on startup, creates an admin with this email (password set only at creation), or promotes an existing account with that email to admin **without changing its password**. Password must be 12+ characters using 3 of lowercase/uppercase/digit/symbol, or bootstrap refuses. No vars = no-op. See *Production admin account* under Deployment | — |
 
 > 🔐 **Security — never commit or share `.env`.** Only `.env.example` files (placeholders)
 > belong in git. `.gitignore` covers `.env` and `.env.*` (except examples), and
@@ -690,7 +692,7 @@ npm run test:client   # Vitest component/page tests only
   certificate validation, application lifecycle/duplicates/rejection-reason/team cap,
   the terms-acceptance workspace gate, task/submission authorisation, feedback-required
   completion, idempotent credit payout, report + admin moderation, suspend-closes-
-  challenges, and extended stats. **Current counts: backend 63/63, frontend 38/38**, all green after integration.
+  challenges, and extended stats. **Current counts: backend 71/71, frontend 38/38**, all green after integration.
 - **Frontend** (`client/src/test/`): Vitest + React Testing Library — student card
   (match/rating/verified/social/initials, swap form), login validation + error handling,
   browse pagination + search/category filters, notification bell unread badge + dropdown,
@@ -751,6 +753,68 @@ deployed automatically from this repo). Recommended free-tier story, click by cl
    on Render (e.g. Gmail with an App Password, or Brevo/Mailtrap free tiers). Without
    them, verification/reset links are only logged in Render's log stream.
 
+### Production admin account (no demo seed needed)
+
+Production must not be seeded with demo data, so the first admin is created
+from environment variables on server startup
+(`server/src/services/adminBootstrap.js`):
+
+1. Render dashboard → your API service → **Environment** → add:
+   - `ADMIN_EMAIL` — an email you control that is **not already registered**
+     (recommended, so the password below is the one you log in with)
+   - `ADMIN_PASSWORD` — invent a strong password yourself, directly in
+     Render: **12+ characters, at least 3 of lowercase / uppercase / digit /
+     symbol**. Never share it in chat, git or screenshots.
+   - `ADMIN_NAME` (optional) — display name, e.g. your name
+2. **Save / Deploy** (Render redeploys automatically). In the Render logs
+   look for `[admin-bootstrap] Created admin account <your email>`.
+   A weak password or missing variable logs a clear warning and creates
+   nothing — the API still starts.
+3. Log in on the live site with that email + password. You land with the
+   **Admin** dashboard (organisation verification queue, reports, metrics).
+4. **Recommended:** delete `ADMIN_PASSWORD` from Render's environment after
+   the first successful boot. It is no longer needed.
+
+Security behaviour, by design:
+
+- The password is bcrypt-hashed and **only set at creation**. Changing
+  `ADMIN_PASSWORD` later does **not** change the admin's password (use
+  Forgot Password for that), so a rotated/leaked env value can never take
+  over the account.
+- If `ADMIN_EMAIL` matches an existing student/organisation account, that
+  account is **promoted to admin and its password is left unchanged** — log
+  in with its original password, not `ADMIN_PASSWORD`.
+- Bootstrap is idempotent across restarts/redeploys, never logs the
+  password, and a bootstrap failure never takes the API down.
+
+**Complete organisation challenge workflow — live test script**
+
+Run this once the admin exists, to prove the whole Pillar-3 loop in
+production (use clearly-labelled test accounts):
+
+1. **NGO/startup registers** (Sign Up → Organisation) → verification status
+   is `pending`; it can save a challenge **draft** but publishing is blocked
+   (`403`).
+2. **Admin verifies**: log in as admin → Admin dashboard → verification
+   queue → **Verify** the organisation (add review notes).
+3. **Organisation publishes** the challenge (compensation type paid /
+   unpaid / credit-based stated up front) → it appears publicly under
+   Opportunities.
+4. **Student applies** with cover note, skills and portfolio items →
+   application shows in My Applications as `applied`.
+5. **Organisation accepts** the student (team forms) → student must
+   **accept the project terms** before the workspace unlocks.
+6. **Workspace**: organisation assigns a task; student submits a
+   deliverable; organisation reviews (approve, or request changes with
+   feedback); team chat works.
+7. **Completion**: organisation completes the challenge — blocked until
+   every team member has a **rating + written feedback**. Credit-based
+   challenges pay skill credits through the ledger.
+8. **Verified portfolio**: the student's profile now shows the verified
+   completion record, portfolio item and organisation endorsement; My
+   Outcomes reflects it. Admin metrics show the organisation/challenge
+   counts.
+
 **Post-deploy verification checklist**
 
 - [ ] `GET /api/health` returns `{"status":"ok"}` and `/api/docs` loads
@@ -759,6 +823,7 @@ deployed automatically from this repo). Recommended free-tier story, click by cl
 - [ ] Two accounts: propose → accept → real-time chat + notification arrives live
 - [ ] Complete the swap → review each other → verified badge + rating update
 - [ ] Forgot password → reset link works and old password no longer logs in
+- [ ] Admin bootstrap: set `ADMIN_EMAIL`/`ADMIN_PASSWORD` on Render → log shows `[admin-bootstrap] Created admin account` → admin login works → verify a test NGO/startup → run the organisation challenge workflow script above → remove `ADMIN_PASSWORD`
 
 Alternative: `docker compose up --build` runs mongo + API + client anywhere Docker
 runs (uploads persist in a Docker volume).
