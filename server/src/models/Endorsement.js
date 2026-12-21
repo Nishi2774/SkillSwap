@@ -10,7 +10,7 @@ const endorsementSchema = new mongoose.Schema(
     owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     endorser: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     feedback: { type: String, required: true, trim: true, minlength: 3, maxlength: 600 },
-    sourceType: { type: String, enum: ['exchange', 'project'], required: true },
+    sourceType: { type: String, enum: ['exchange', 'project', 'organisation-challenge'], required: true },
     sourceId: { type: mongoose.Schema.Types.ObjectId, required: true },
   },
   { timestamps: true }

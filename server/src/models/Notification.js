@@ -8,6 +8,10 @@ const TYPES = [
   'session_completed', 'credits_earned',
   'project_application', 'project_accepted', 'project_rejected', 'project_task_assigned',
   'project_completed', 'portfolio_endorsement', 'community_event',
+  'organisation_verified', 'organisation_rejected', 'organisation_suspended',
+  'challenge_application', 'application_status', 'challenge_terms',
+  'challenge_announcement', 'challenge_submission', 'submission_review',
+  'challenge_completed', 'challenge_moderation', 'report_resolved',
 ];
 
 const notificationSchema = new mongoose.Schema(

@@ -3,8 +3,8 @@ module.exports = {
   "openapi": "3.0.3",
   "info": {
     "title": "SkillSwap API",
-    "version": "3.0.0",
-    "description": "Peer skill-exchange platform API: intelligent matching, skill credits, mentorship sessions, project collaboration, proof of skills, campus communities and outcome metrics. Real-time chat/notifications/presence use Socket.IO with JWT handshake auth (events: message:send, message:new, message:read, notification:new, presence:list, presence:update, typing)."
+    "version": "4.0.0",
+    "description": "Peer skill-exchange platform API: intelligent matching, skill credits, mentorship sessions, project collaboration, proof of skills, campus communities, verified organisations posting real-world challenges for student teams (applications, terms-gated workspaces, submissions, verified completions), reports/admin moderation and outcome metrics. Register accepts role student|organisation (admin cannot self-register) plus an organisation profile object. Real-time chat/notifications/presence use Socket.IO with JWT handshake auth (events: message:send, message:new, message:read, notification:new, presence:list, presence:update, typing)."
   },
   "servers": [
     {
@@ -18,6 +18,264 @@ module.exports = {
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "OrganisationProfile": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "website": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string"
+          },
+          "contactEmail": {
+            "type": "string"
+          },
+          "logoUrl": {
+            "type": "string"
+          },
+          "registrationNumber": {
+            "type": "string"
+          },
+          "proofLink": {
+            "type": "string"
+          },
+          "verificationStatus": {
+            "type": "string"
+          },
+          "reviewNotes": {
+            "type": "string"
+          },
+          "verifiedAt": {
+            "type": "string"
+          }
+        }
+      },
+      "Compensation": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "credits": {
+            "type": "number"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      },
+      "ChallengeInput": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "problemDescription": {
+            "type": "string"
+          },
+          "requiredSkills": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "category": {
+            "type": "string"
+          },
+          "deadline": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deliverables": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "teamSize": {
+            "type": "integer"
+          },
+          "location": {
+            "type": "object",
+            "properties": {
+              "city": {
+                "type": "string"
+              },
+              "area": {
+                "type": "string"
+              },
+              "mode": {
+                "type": "string"
+              }
+            }
+          },
+          "eligibility": {
+            "type": "string",
+            "enum": [
+              "pilot-college",
+              "all"
+            ]
+          },
+          "pilotCollege": {
+            "type": "string"
+          },
+          "compensation": {
+            "$ref": "#/components/schemas/Compensation"
+          },
+          "certificateOffered": {
+            "type": "boolean"
+          },
+          "certificateIssuer": {
+            "type": "string"
+          },
+          "termsText": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "open",
+              "closed",
+              "in-progress",
+              "completed",
+              "cancelled"
+            ]
+          }
+        }
+      },
+      "ChallengeApplication": {
+        "type": "object",
+        "properties": {
+          "challenge": {
+            "type": "string"
+          },
+          "student": {
+            "type": "string"
+          },
+          "coverNote": {
+            "type": "string"
+          },
+          "skillsExplanation": {
+            "type": "string"
+          },
+          "availability": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "orgMessage": {
+            "type": "string"
+          },
+          "rejectionReason": {
+            "type": "string"
+          },
+          "termsAcceptedAt": {
+            "type": "string"
+          }
+        }
+      },
+      "ChallengeSubmission": {
+        "type": "object",
+        "properties": {
+          "challenge": {
+            "type": "string"
+          },
+          "submittedBy": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "link": {
+            "type": "string"
+          },
+          "fileUrl": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "feedback": {
+            "type": "string"
+          }
+        }
+      },
+      "VerifiedCompletion": {
+        "type": "object",
+        "properties": {
+          "challenge": {
+            "type": "string"
+          },
+          "organisation": {
+            "type": "string"
+          },
+          "student": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "rating": {
+            "type": "number"
+          },
+          "feedback": {
+            "type": "string"
+          },
+          "completedAt": {
+            "type": "string"
+          }
+        }
+      },
+      "ReportInput": {
+        "type": "object",
+        "properties": {
+          "targetType": {
+            "type": "string",
+            "enum": [
+              "organisation",
+              "challenge"
+            ]
+          },
+          "targetId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "fake-certificate",
+              "suspicious",
+              "payment-issue",
+              "misleading",
+              "other"
+            ]
+          },
+          "details": {
+            "type": "string"
+          }
+        }
       }
     }
   },
@@ -2638,6 +2896,1950 @@ module.exports = {
           }
         }
       }
-    }
+    },
+      "/api/organisations": {
+        "get": {
+          "summary": "List organisations (public; suspended/rejected hidden)",
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "201": {
+              "description": "Created"
+            },
+            "400": {
+              "description": "Validation error"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          },
+          "parameters": [
+            {
+              "name": "type",
+              "in": "query",
+              "required": false,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "city",
+              "in": "query",
+              "required": false,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "search",
+              "in": "query",
+              "required": false,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "verifiedOnly",
+              "in": "query",
+              "required": false,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "page",
+              "in": "query",
+              "required": false,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "limit",
+              "in": "query",
+              "required": false,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "/api/organisations/me": {
+        "get": {
+          "summary": "Own organisation profile (organisation)",
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "201": {
+              "description": "Created"
+            },
+            "400": {
+              "description": "Validation error"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          },
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ]
+        },
+        "put": {
+          "summary": "Update organisation profile; identity-field changes reset verification to pending",
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "201": {
+              "description": "Created"
+            },
+            "400": {
+              "description": "Validation error"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          },
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganisationProfile"
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/organisations/me/logo": {
+        "post": {
+          "summary": "Upload organisation logo (multipart field 'logo', PNG/JPG/WebP <=2MB)",
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "201": {
+              "description": "Created"
+            },
+            "400": {
+              "description": "Validation error"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          },
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ]
+        }
+      },
+      "/api/organisations/me/dashboard": {
+        "get": {
+          "summary": "Organisation dashboard counts + verificationStatus",
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "201": {
+              "description": "Created"
+            },
+            "400": {
+              "description": "Validation error"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          },
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ]
+        }
+      },
+      "/api/organisations/{id}": {
+        "get": {
+          "summary": "Public organisation profile (sanitised)",
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "201": {
+              "description": "Created"
+            },
+            "400": {
+              "description": "Validation error"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          },
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "/api/challenges": {
+        "post": {
+          "summary": "Create challenge draft/open (organisation; publishing requires verified org)",
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "201": {
+              "description": "Created"
+            },
+            "400": {
+              "description": "Validation error"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          },
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChallengeInput"
+                }
+              }
+            }
+          }
+        },
+        "get": {
+          "summary": "List published challenges (public)",
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "201": {
+              "description": "Created"
+            },
+            "400": {
+              "description": "Validation error"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          },
+          "parameters": [
+            {
+              "name": "search",
+              "in": "query",
+              "required": false,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "skill",
+              "in": "query",
+              "required": false,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "category",
+              "in": "query",
+              "required": false,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "compensationType",
+              "in": "query",
+              "required": false,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "mode",
+              "in": "query",
+              "required": false,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "city",
+              "in": "query",
+              "required": false,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "eligibility",
+              "in": "query",
+              "required": false,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "page",
+              "in": "query",
+              "required": false,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "limit",
+              "in": "query",
+              "required": false,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "/api/challenges/mine": {
+        "get": {
+          "summary": "Own challenges, all statuses (organisation)",
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "201": {
+              "description": "Created"
+            },
+            "400": {
+              "description": "Validation error"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          },
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ],
+          "parameters": [
+            {
+              "name": "status",
+              "in": "query",
+              "required": false,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "/api/challenges/verified-completions/mine": {
+        "get": {
+          "summary": "My verified completions (student)",
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "201": {
+              "description": "Created"
+            },
+            "400": {
+              "description": "Validation error"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          },
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ]
+        }
+      },
+      "/api/challenges/{id}": {
+        "get": {
+          "summary": "Challenge detail (public if published; owner/admin see drafts)",
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "201": {
+              "description": "Created"
+            },
+            "400": {
+              "description": "Validation error"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          },
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "put": {
+          "summary": "Update challenge (owner organisation; completed cannot be edited)",
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "201": {
+              "description": "Created"
+            },
+            "400": {
+              "description": "Validation error"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          },
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ],
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChallengeInput"
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/challenges/{id}/publish": {
+        "post": {
+          "summary": "Publish challenge (verified organisations only)",
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "201": {
+              "description": "Created"
+            },
+            "400": {
+              "description": "Validation error"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          },
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ],
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "/api/challenges/{id}/close": {
+        "post": {
+          "summary": "Close challenge (owner organisation)",
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "201": {
+              "description": "Created"
+            },
+            "400": {
+              "description": "Validation error"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          },
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ],
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "/api/challenges/{id}/apply": {
+        "post": {
+          "summary": "Apply to a challenge (student)",
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "201": {
+              "description": "Created"
+            },
+            "400": {
+              "description": "Validation error"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          },
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ],
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "coverNote": {
+                      "type": "string"
+                    },
+                    "skillsExplanation": {
+                      "type": "string"
+                    },
+                    "availability": {
+                      "type": "string"
+                    },
+                    "portfolioItems": {
+                      "type": "array"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/challenges/{id}/applications": {
+        "get": {
+          "summary": "Applications for a challenge (owner organisation/admin)",
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "201": {
+              "description": "Created"
+            },
+            "400": {
+              "description": "Validation error"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          },
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ],
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "status",
+              "in": "query",
+              "required": false,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "/api/challenges/{id}/accept-terms": {
+        "post": {
+          "summary": "Accept challenge terms (accepted student; unlocks workspace)",
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "201": {
+              "description": "Created"
+            },
+            "400": {
+              "description": "Validation error"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          },
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ],
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "/api/challenges/{id}/workspace": {
+        "get": {
+          "summary": "Challenge workspace: team, tasks, submissions, announcements, progressPercent (org/active members)",
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "201": {
+              "description": "Created"
+            },
+            "400": {
+              "description": "Validation error"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          },
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ],
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "/api/challenges/{id}/tasks": {
+        "post": {
+          "summary": "Create workspace task (org or active member)",
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "201": {
+              "description": "Created"
+            },
+            "400": {
+              "description": "Validation error"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          },
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ],
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "assignee": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/challenges/{id}/tasks/{taskId}": {
+        "patch": {
+          "summary": "Update workspace task status/assignee",
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "201": {
+              "description": "Created"
+            },
+            "400": {
+              "description": "Validation error"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          },
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ],
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "taskId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "assignee": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/challenges/{id}/announcements": {
+        "post": {
+          "summary": "Post announcement (owner organisation)",
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "201": {
+              "description": "Created"
+            },
+            "400": {
+              "description": "Validation error"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          },
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ],
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "body": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/challenges/{id}/submissions": {
+        "post": {
+          "summary": "Submit deliverable link/fileUrl (active member)",
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "201": {
+              "description": "Created"
+            },
+            "400": {
+              "description": "Validation error"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          },
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ],
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "link": {
+                      "type": "string"
+                    },
+                    "fileUrl": {
+                      "type": "string"
+                    },
+                    "note": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "get": {
+          "summary": "List submissions (workspace participants)",
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "201": {
+              "description": "Created"
+            },
+            "400": {
+              "description": "Validation error"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          },
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ],
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "/api/challenges/{id}/complete": {
+        "post": {
+          "summary": "Complete challenge with rating+feedback for every active member; pays credit-based compensation from org balance",
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "201": {
+              "description": "Created"
+            },
+            "400": {
+              "description": "Validation error"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          },
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ],
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reviews": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "student": {
+                            "type": "string"
+                          },
+                          "rating": {
+                            "type": "number"
+                          },
+                          "feedback": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string"
+                          },
+                          "skills": {
+                            "type": "array"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/applications/mine": {
+        "get": {
+          "summary": "My challenge applications (student)",
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "201": {
+              "description": "Created"
+            },
+            "400": {
+              "description": "Validation error"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          },
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ]
+        }
+      },
+      "/api/applications/{id}/status": {
+        "patch": {
+          "summary": "Shortlist/accept/reject application (owner organisation; reject requires rejectionReason)",
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "201": {
+              "description": "Created"
+            },
+            "400": {
+              "description": "Validation error"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          },
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ],
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    },
+                    "orgMessage": {
+                      "type": "string"
+                    },
+                    "rejectionReason": {
+                      "type": "string"
+                    },
+                    "role": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/applications/{id}/withdraw": {
+        "post": {
+          "summary": "Withdraw application (student)",
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "201": {
+              "description": "Created"
+            },
+            "400": {
+              "description": "Validation error"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          },
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ],
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "/api/submissions/{id}/review": {
+        "patch": {
+          "summary": "Review submission: approved/changes-requested (feedback required for changes)",
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "201": {
+              "description": "Created"
+            },
+            "400": {
+              "description": "Validation error"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          },
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ],
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    },
+                    "feedback": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/reports": {
+        "post": {
+          "summary": "Report an organisation or challenge (student)",
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "201": {
+              "description": "Created"
+            },
+            "400": {
+              "description": "Validation error"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          },
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportInput"
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/reports/mine": {
+        "get": {
+          "summary": "My reports with status (student)",
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "201": {
+              "description": "Created"
+            },
+            "400": {
+              "description": "Validation error"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          },
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ]
+        }
+      },
+      "/api/verified-completions/mine": {
+        "get": {
+          "summary": "My verified completions (student)",
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "201": {
+              "description": "Created"
+            },
+            "400": {
+              "description": "Validation error"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          },
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ]
+        }
+      },
+      "/api/verified-completions/student/{studentId}": {
+        "get": {
+          "summary": "Verified completions for a student (public)",
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "201": {
+              "description": "Created"
+            },
+            "400": {
+              "description": "Validation error"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          },
+          "parameters": [
+            {
+              "name": "studentId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "/api/admin/organisations": {
+        "get": {
+          "summary": "List organisations incl. verification internals (admin)",
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "201": {
+              "description": "Created"
+            },
+            "400": {
+              "description": "Validation error"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          },
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ],
+          "parameters": [
+            {
+              "name": "status",
+              "in": "query",
+              "required": false,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "/api/admin/organisations/{id}/verify": {
+        "patch": {
+          "summary": "Verify/reject/suspend organisation (admin; suspend closes open challenges)",
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "201": {
+              "description": "Created"
+            },
+            "400": {
+              "description": "Validation error"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          },
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ],
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "decision": {
+                      "type": "string"
+                    },
+                    "reviewNotes": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/admin/challenges": {
+        "get": {
+          "summary": "List all challenges (admin)",
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "201": {
+              "description": "Created"
+            },
+            "400": {
+              "description": "Validation error"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          },
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ],
+          "parameters": [
+            {
+              "name": "status",
+              "in": "query",
+              "required": false,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "search",
+              "in": "query",
+              "required": false,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "/api/admin/challenges/{id}/moderate": {
+        "patch": {
+          "summary": "Moderate challenge: flag/remove/restore/close (admin)",
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "201": {
+              "description": "Created"
+            },
+            "400": {
+              "description": "Validation error"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          },
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ],
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "action": {
+                      "type": "string"
+                    },
+                    "reason": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/admin/reports": {
+        "get": {
+          "summary": "List reports (admin)",
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "201": {
+              "description": "Created"
+            },
+            "400": {
+              "description": "Validation error"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          },
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ],
+          "parameters": [
+            {
+              "name": "status",
+              "in": "query",
+              "required": false,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "/api/admin/reports/{id}": {
+        "patch": {
+          "summary": "Resolve/dismiss report (admin)",
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "201": {
+              "description": "Created"
+            },
+            "400": {
+              "description": "Validation error"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          },
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ],
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    },
+                    "adminNotes": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/admin/metrics": {
+        "get": {
+          "summary": "Extended platform metrics (admin)",
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "201": {
+              "description": "Created"
+            },
+            "400": {
+              "description": "Validation error"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          },
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ]
+        }
+      }
   }
 };

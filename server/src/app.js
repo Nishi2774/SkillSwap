@@ -16,6 +16,13 @@ const projectRoutes=require('./routes/projectRoutes');
 const portfolioRoutes=require('./routes/portfolioRoutes');
 const communityRoutes=require('./routes/communityRoutes');
 const statsRoutes=require('./routes/statsRoutes');
+const organisationRoutes=require('./routes/organisationRoutes');
+const challengeRoutes=require('./routes/challengeRoutes');
+const applicationRoutes=require('./routes/applicationRoutes');
+const submissionRoutes=require('./routes/submissionRoutes');
+const reportRoutes=require('./routes/reportRoutes');
+const adminRoutes=require('./routes/adminRoutes');
+const verifiedCompletionRoutes=require('./routes/verifiedCompletionRoutes');
 const {apiLimiter,authLimiter}=require('./middleware/rateLimit');
 const {errorHandler,notFound}=require('./middleware/errorHandler');
 
@@ -45,6 +52,13 @@ app.use('/api/projects',projectRoutes);
 app.use('/api/portfolio',portfolioRoutes);
 app.use('/api/communities',communityRoutes);
 app.use('/api/stats',statsRoutes);
+app.use('/api/organisations',organisationRoutes);
+app.use('/api/challenges',challengeRoutes);
+app.use('/api/applications',applicationRoutes);
+app.use('/api/submissions',submissionRoutes);
+app.use('/api/reports',reportRoutes);
+app.use('/api/admin',adminRoutes);
+app.use('/api/verified-completions',verifiedCompletionRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

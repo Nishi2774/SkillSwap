@@ -6,7 +6,7 @@ import { statsApi } from '../services/api';
 export default function StatsBar({ compact = false }) {
   const [stats, setStats] = useState(null);
   useEffect(() => {
-    statsApi.get().then((d) => setStats(d.stats)).catch(() => {});
+    statsApi.get().then((d) => setStats(d.stats || d)).catch(() => {});
   }, []);
   if (!stats) return null;
   const items = [
@@ -18,7 +18,11 @@ export default function StatsBar({ compact = false }) {
     [stats.portfolioItems, 'portfolio pieces'],
     [stats.communities, 'campus communities'],
     [stats.creditsCirculated, 'credits circulated'],
-  ].filter(([value]) => value > 0 || !compact);
+    [typeof stats.organisations === 'number' ? stats.organisations : stats.organisations?.total, 'organisations'],
+    [typeof stats.challenges === 'number' ? stats.challenges : stats.challenges?.posted, 'organisation challenges'],
+    [stats.teamsFormed, 'challenge teams formed'],
+    [stats.verifiedCompletions, 'verified completions'],
+  ].filter(([value]) => typeof value === 'number' && (value > 0 || !compact));
   if (!items.length) return null;
   return (
     <section className="card stats-bar" aria-label="Platform outcomes">

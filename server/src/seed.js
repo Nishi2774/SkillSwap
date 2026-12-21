@@ -18,6 +18,11 @@ const PortfolioItem=require('./models/PortfolioItem');
 const Endorsement=require('./models/Endorsement');
 const Community=require('./models/Community');
 const CommunityEvent=require('./models/CommunityEvent');
+const Challenge=require('./models/Challenge');
+const ChallengeApplication=require('./models/ChallengeApplication');
+const ChallengeSubmission=require('./models/ChallengeSubmission');
+const VerifiedCompletion=require('./models/VerifiedCompletion');
+const Report=require('./models/Report');
 const {grantStarterCredits,transferCredits}=require('./services/creditService');
 
 // Demo data. Every seeded account uses the password: Demo@123
@@ -26,12 +31,12 @@ const s=(name,category,level='Intermediate')=>({name,category,level});
 const social=(gh)=>({github:`https://github.com/${gh}`,linkedin:`https://www.linkedin.com/in/${gh}`,portfolio:''});
 
 const users=[
- {name:'Demo Student',email:'demo@skillswap.dev',college:'Frigga Institute of Technology',
+ {name:'Demo Student',email:'demo@skillswap.dev',college:'Pune Pilot College',
   bio:'Final-year CSE student. I teach React and want to finally learn the guitar.',
   experience:'2 years building React projects; hackathon finalist',socialLinks:social('demo-student'),
   skillsOffered:[s('React','Programming','Advanced'),s('JavaScript','Programming')],
   skillsWanted:[s('Guitar','Music','Beginner'),s('Spanish','Languages','Beginner')]},
- {name:'Aarav Mehta',email:'aarav@skillswap.dev',college:'Frigga Institute of Technology',
+ {name:'Aarav Mehta',email:'aarav@skillswap.dev',college:'Pune Pilot College',
   bio:'DSA enthusiast, competitive programmer.',experience:'Codeforces Expert; 500+ problems solved',
   socialLinks:social('aarav-mehta'),
   skillsOffered:[s('Data Structures','Programming','Advanced'),s('Python','Programming')],
@@ -41,7 +46,7 @@ const users=[
   socialLinks:social('priya-sharma'),
   skillsOffered:[s('UI Design','Design','Advanced'),s('Figma','Design')],
   skillsWanted:[s('React','Programming'),s('Data Structures','Programming','Beginner')]},
- {name:'Kabir Singh',email:'kabir@skillswap.dev',college:'Frigga Institute of Technology',
+ {name:'Kabir Singh',email:'kabir@skillswap.dev',college:'Pune Pilot College',
   bio:'Playing guitar for 6 years, happy to swap lessons for coding help.',
   experience:'6 years guitar; college band lead',socialLinks:social('kabir-singh'),
   skillsOffered:[s('Guitar','Music','Advanced'),s('Music Theory','Music')],
@@ -51,7 +56,7 @@ const users=[
   socialLinks:social('ananya-iyer'),
   skillsOffered:[s('Spanish','Languages','Advanced'),s('French','Languages')],
   skillsWanted:[s('Photography','Other'),s('React','Programming','Beginner')]},
- {name:'Rohan Verma',email:'rohan@skillswap.dev',college:'Frigga Institute of Technology',
+ {name:'Rohan Verma',email:'rohan@skillswap.dev',college:'Pune Pilot College',
   bio:'Backend developer, MongoDB and Node are my thing.',experience:'Backend intern; built 3 production APIs',
   socialLinks:social('rohan-verma'),
   skillsOffered:[s('Node.js','Programming','Advanced'),s('MongoDB','Programming')],
@@ -70,7 +75,13 @@ const users=[
 
 (async()=>{
   await connectDB();
-  const emails=users.map((u)=>u.email);
+  const PILOT_COLLEGE='Pune Pilot College';
+  // Organisation/admin demo accounts (password Demo@123, like students):
+  //   admin@skillswap.dev (admin), ngo@skillswap.dev (verified NGO),
+  //   startup@skillswap.dev (verified startup),
+  //   smallbiz@skillswap.dev (pending small business)
+  const orgEmails=['admin@skillswap.dev','ngo@skillswap.dev','startup@skillswap.dev','smallbiz@skillswap.dev'];
+  const emails=[...users.map((u)=>u.email),...orgEmails];
   const old=await User.find({email:{$in:emails}}).select('_id');
   const oldIds=old.map((u)=>u._id);
   // Sequential deletes: parallel ops can overwhelm a small/local MongoDB.
@@ -88,6 +99,11 @@ const users=[
     () => Project.deleteMany({owner:{$in:oldIds}}),
     () => CommunityEvent.deleteMany({organizer:{$in:oldIds}}),
     () => Community.deleteMany({owner:{$in:oldIds}}),
+    () => Report.deleteMany({reporter:{$in:oldIds}}),
+    () => VerifiedCompletion.deleteMany({$or:[{student:{$in:oldIds}},{organisation:{$in:oldIds}}]}),
+    () => ChallengeSubmission.deleteMany({submittedBy:{$in:oldIds}}),
+    () => ChallengeApplication.deleteMany({student:{$in:oldIds}}),
+    () => Challenge.deleteMany({organisation:{$in:oldIds}}),
   ]) await op();
   await User.deleteMany({email:{$in:emails}});
   const extras={
@@ -241,7 +257,7 @@ const users=[
 
   // --- Campus communities -------------------------------------------------------
   const codingClub=await Community.create({
-    owner:demo._id,name:'Frigga Coding Club',institution:'Frigga Institute of Technology',
+    owner:demo._id,name:'Pune Pilot Coding Club',institution:'Pune Pilot College',
     description:'Weekly skill-sharing: coding, design and everything in between. All years welcome.',
     type:'club',isVerified:true,
     members:[{user:demo._id,role:'owner'},{user:priya._id,role:'admin'},
@@ -267,7 +283,230 @@ const users=[
     capacity:25,attendees:[priya._id,meera._id],
   });
 
+
+  // --- Organisations, admin + challenges (Pune pilot) -------------------------
+  // Demo logins (all password Demo@123):
+  //   admin@skillswap.dev    — platform admin (verifies orgs, moderates)
+  //   ngo@skillswap.dev      — Pune Community Trust, verified NGO
+  //   startup@skillswap.dev  — QuickKart Labs, verified startup
+  //   smallbiz@skillswap.dev — Sharma General Store, pending small business
+  const orgAccount=(name,email,type,org,creditBalance)=>({
+    name,email,password:DEMO_PASSWORD,isEmailVerified:true,role:'organisation',
+    creditBalance,organisation:{name,type,city:'Pune',contactEmail:email,...org},
+  });
+  const [adminUser,ngo,startup,smallbiz]=await User.create([
+    {name:'SkillSwap Admin',email:'admin@skillswap.dev',password:DEMO_PASSWORD,
+     isEmailVerified:true,role:'admin'},
+    // Org credit balances fund credit-based challenge payouts on completion.
+    orgAccount('Pune Community Trust','ngo@skillswap.dev','ngo',{
+      description:'Community kitchen and education NGO working across Pune since 2015.',
+      website:'https://example.org/pune-community-trust',area:'Kothrud',
+      registrationNumber:'MH-NGO-2015-0042',proofLink:'https://example.org/proof/ngo',
+      verificationStatus:'verified',verifiedAt:new Date(Date.now()-20*86400000),
+    },100),
+    orgAccount('QuickKart Labs','startup@skillswap.dev','startup',{
+      description:'Early-stage startup building inventory tools for kirana stores.',
+      website:'https://example.com/quickkart',area:'Baner',
+      registrationNumber:'U72900MH2023PTC000001',proofLink:'https://example.com/proof/startup',
+      verificationStatus:'verified',verifiedAt:new Date(Date.now()-15*86400000),
+    },100),
+    orgAccount('Sharma General Store','smallbiz@skillswap.dev','small-business',{
+      description:'Family-run general store in Aundh, serving the neighbourhood for 20 years.',
+      area:'Aundh',registrationNumber:'MH-SHOP-8841',proofLink:'',
+      verificationStatus:'pending',
+    },20),
+  ]);
+  for(const org of [ngo,startup,smallbiz]){
+    await CreditTransaction.create({
+      user:org._id,type:'grant',amount:org.creditBalance,balanceAfter:org.creditBalance,
+      reference:`seed:org-credits:${org.email}`,
+      note:'Seeded organisation credit balance for credit-based challenges',
+    });
+  }
+  const inDays=(d)=>new Date(Date.now()+d*86400000);
+  const terms='By accepting, you agree to work in good faith, communicate through SkillSwap, '
+    +'submit deliverables by the deadline, and let the organisation use the submitted work '
+    +'for the purpose described. Compensation and any certificate are as stated.';
+
+  // Open, unpaid + certificate, pilot-college only (demo student is eligible).
+  const ngoChallenge=await Challenge.create({
+    organisation:ngo._id,title:'Donation tracker for our community kitchen',
+    problemDescription:'Our kitchen serves 300 meals a day but donations are tracked in a paper register. Build a simple web app to record donations, show monthly totals and export a report for our trustees.',
+    requiredSkills:['React','UI Design'],category:'Programming',deadline:inDays(30),
+    deliverables:['Donation entry form','Monthly totals dashboard','CSV export'],
+    teamSize:4,location:{city:'Pune',area:'Kothrud',mode:'hybrid'},
+    eligibility:'pilot-college',pilotCollege:PILOT_COLLEGE,
+    compensation:{type:'unpaid',note:'Unpaid; certificate and recommendation letter provided'},
+    certificateOffered:true,certificateIssuer:'Pune Community Trust',termsText:terms,
+    status:'open',
+  });
+  // Open, paid, all students.
+  const paidChallenge=await Challenge.create({
+    organisation:startup._id,title:'Kirana inventory dashboard MVP',
+    problemDescription:'Small stores lose track of stock. Build a dashboard where a shopkeeper can add products, see low-stock alerts and view daily sales summaries.',
+    requiredSkills:['React','Node.js','MongoDB'],category:'Programming',deadline:inDays(45),
+    deliverables:['Product CRUD','Low-stock alerts','Sales summary view'],
+    teamSize:3,location:{city:'Pune',area:'Baner',mode:'remote'},
+    eligibility:'all',
+    compensation:{type:'paid',amount:15000,note:'Rs 15,000 paid on completion (recorded on SkillSwap, paid by the startup directly)'},
+    certificateOffered:true,certificateIssuer:'QuickKart Labs',termsText:terms,
+    status:'open',
+  });
+  // Open, credit-based, all students.
+  const creditChallenge=await Challenge.create({
+    organisation:ngo._id,title:'Social media kit for our education drive',
+    problemDescription:'Design a reusable set of social media templates and a one-page impact report for our back-to-school drive.',
+    requiredSkills:['UI Design','Figma','Marketing'],category:'Design',deadline:inDays(21),
+    deliverables:['10 social media templates','One-page impact report'],
+    teamSize:2,location:{city:'Pune',area:'Kothrud',mode:'remote'},
+    eligibility:'all',
+    compensation:{type:'credit-based',credits:10,note:'10 skill credits per student on completion'},
+    certificateOffered:true,certificateIssuer:'Pune Community Trust',termsText:terms,
+    status:'open',
+  });
+  // Pending small business: draft only (cannot publish until verified).
+  await Challenge.create({
+    organisation:smallbiz._id,title:'WhatsApp ordering page for our store',
+    problemDescription:'A simple page listing our products with a WhatsApp order button for regular customers.',
+    requiredSkills:['React'],category:'Programming',deadline:inDays(30),
+    deliverables:['Product listing page','WhatsApp order link'],
+    teamSize:2,location:{city:'Pune',area:'Aundh',mode:'on-site'},
+    eligibility:'all',
+    compensation:{type:'paid',amount:5000,note:'Rs 5,000 on completion'},
+    certificateOffered:false,termsText:terms,status:'draft',
+  });
+
+  // Applications on the open challenges.
+  await ChallengeApplication.create([
+    {challenge:ngoChallenge._id,student:demo._id,status:'applied',
+     coverNote:'I built a React dashboard for our college fest and would love to help the kitchen go digital.',
+     skillsExplanation:'React + JavaScript, comfortable with forms and charts.',
+     portfolioItems:[demoPortfolio._id],availability:'Weekends'},
+    {challenge:ngoChallenge._id,student:kabir._id,status:'shortlisted',
+     coverNote:'I can help with data entry flows and testing with the kitchen staff.',
+     skillsExplanation:'JavaScript basics; strong communicator in Hindi and Marathi.',
+     availability:'Evenings'},
+    {challenge:paidChallenge._id,student:rohan._id,status:'applied',
+     coverNote:'Backend is my strength — Node and MongoDB APIs for inventory are right in my lane.',
+     skillsExplanation:'Node.js, MongoDB, REST APIs.',availability:'10 hrs/week'},
+    {challenge:creditChallenge._id,student:priya._id,status:'applied',
+     coverNote:'I design social kits for college events; happy to make templates the NGO can reuse.',
+     skillsExplanation:'Figma and UI design, 10+ freelance projects.',
+     portfolioItems:[priyaPortfolio._id],availability:'Weekends'},
+  ]);
+
+  // In-progress challenge: active team (terms accepted), workspace + submission.
+  const activeChallenge=await Challenge.create({
+    organisation:startup._id,title:'Delivery partner onboarding flow',
+    problemDescription:'Design and prototype a simple onboarding flow for delivery partners: documents, vehicle details and first-shift scheduling.',
+    requiredSkills:['React','UI Design'],category:'Programming',deadline:inDays(14),
+    deliverables:['Onboarding screens','Clickable prototype','Handover notes'],
+    teamSize:3,location:{city:'Pune',area:'Baner',mode:'hybrid'},
+    eligibility:'all',
+    compensation:{type:'paid',amount:10000,note:'Rs 10,000 split across the team on completion'},
+    certificateOffered:true,certificateIssuer:'QuickKart Labs',termsText:terms,
+    status:'in-progress',
+    teamMembers:[
+      {student:demo._id,role:'Frontend developer',status:'active',termsAcceptedAt:inDays(-5)},
+      {student:priya._id,role:'UI Designer',status:'active',termsAcceptedAt:inDays(-5)},
+    ],
+    announcements:[{title:'Kickoff done — first screens by Friday',
+      body:'Please share the document-upload screen first; that is our riskiest step.',
+      createdBy:startup._id}],
+  });
+  const workspace=await Project.create({
+    owner:startup._id,title:activeChallenge.title,
+    description:activeChallenge.problemDescription,category:'Programming',
+    skillsNeeded:['React','UI Design'],maxTeamSize:4,status:'in-progress',
+    challenge:activeChallenge._id,
+    members:[{user:startup._id,role:'Organisation lead'},
+             {user:demo._id,role:'Frontend developer'},
+             {user:priya._id,role:'UI Designer'}],
+    tasks:[
+      {title:'Design document-upload screen',description:'Aadhaar, licence, vehicle RC uploads.',
+       assignee:priya._id,status:'done',createdBy:startup._id},
+      {title:'Build onboarding form in React',description:'Multi-step form with validation.',
+       assignee:demo._id,status:'doing',createdBy:startup._id},
+      {title:'First-shift scheduling view',description:'Pick a date and slot.',
+       assignee:null,status:'todo',createdBy:demo._id},
+    ],
+  });
+  activeChallenge.workspaceProject=workspace._id;
+  await activeChallenge.save();
+  await ChallengeApplication.create([
+    {challenge:activeChallenge._id,student:demo._id,status:'accepted',
+     coverNote:'React forms are my thing.',termsAcceptedAt:inDays(-5)},
+    {challenge:activeChallenge._id,student:priya._id,status:'accepted',
+     coverNote:'I will design the full flow in Figma first.',termsAcceptedAt:inDays(-5)},
+  ]);
+  await ChallengeSubmission.create({
+    challenge:activeChallenge._id,submittedBy:priya._id,
+    title:'Onboarding flow — Figma v1',link:'https://www.figma.com/community',
+    note:'Document upload + vehicle details screens ready for review.',
+    status:'submitted',
+  });
+
+  // Completed challenge with verified completion + portfolio + endorsement.
+  const completedChallenge=await Challenge.create({
+    organisation:ngo._id,title:'Impact report design for annual fundraiser',
+    problemDescription:'Turn our yearly numbers into a clear, donor-ready impact report.',
+    requiredSkills:['UI Design','Figma'],category:'Design',deadline:inDays(-7),
+    deliverables:['12-page impact report PDF'],
+    teamSize:2,location:{city:'Pune',area:'Kothrud',mode:'remote'},
+    eligibility:'all',
+    compensation:{type:'credit-based',credits:8,note:'8 skill credits on completion'},
+    certificateOffered:true,certificateIssuer:'Pune Community Trust',termsText:terms,
+    status:'completed',completedAt:inDays(-2),
+    teamMembers:[{student:priya._id,role:'Designer',status:'completed',termsAcceptedAt:inDays(-20)}],
+  });
+  await ChallengeApplication.create({
+    challenge:completedChallenge._id,student:priya._id,status:'accepted',
+    coverNote:'Happy to design the report.',termsAcceptedAt:inDays(-20),
+  });
+  const verifiedItem=await PortfolioItem.create({
+    user:priya._id,title:completedChallenge.title,
+    description:'Designed a 12-page donor impact report for Pune Community Trust.',
+    skills:['UI Design','Figma'],link:'https://www.figma.com/community',
+    source:'organisation-challenge',verified:true,
+    organisation:ngo._id,challenge:completedChallenge._id,
+  });
+  await Endorsement.create({
+    portfolioItem:verifiedItem._id,owner:priya._id,endorser:ngo._id,
+    feedback:'Priya turned our messy spreadsheets into a report our donors loved. Clear, patient and fast.',
+    sourceType:'organisation-challenge',sourceId:completedChallenge._id,
+  });
+  await VerifiedCompletion.create({
+    challenge:completedChallenge._id,organisation:ngo._id,student:priya._id,
+    role:'Designer',skills:['UI Design','Figma'],rating:5,
+    feedback:'Priya turned our messy spreadsheets into a report our donors loved. Clear, patient and fast.',
+    compensation:{type:'credit-based',credits:8,note:'8 skill credits on completion',
+      certificateOffered:true,certificateIssuer:'Pune Community Trust'},
+    portfolioItem:verifiedItem._id,completedAt:inDays(-2),
+  });
+  // The seeded completion already paid Priya 8 credits from the NGO balance.
+  await transferCredits({from:ngo._id,to:priya._id,amount:8,
+    reference:`challenge:${completedChallenge._id}:student:${priya._id}`,
+    note:`Challenge completion: ${completedChallenge.title}`});
+
+  // One open report for the admin queue.
+  await Report.create({
+    reporter:demo._id,targetType:'organisation',targetId:smallbiz._id,
+    reason:'suspicious',
+    details:'This store asked me to pay a registration fee outside SkillSwap before starting. Please check.',
+    status:'open',
+  });
+  await Notification.create([
+    {user:ngo._id,actor:demo._id,type:'challenge_application',
+     title:'Demo Student applied to “Donation tracker for our community kitchen”',
+     body:'I built a React dashboard for our college fest…',link:`/challenges/${ngoChallenge._id}/applications`},
+    {user:priya._id,actor:ngo._id,type:'challenge_completed',
+     title:'“Impact report design for annual fundraiser” is complete — 5/5 from the organisation',
+     body:'You earned 8 skill credits.',link:`/challenges/${completedChallenge._id}`,isRead:true},
+  ]);
+
   console.log(`Seeded ${created.length} users (starter credits granted), exchanges, reviews, chat, mentorships + sessions, 2 projects, portfolio + endorsements, 2 communities + events.`);
   console.log(`Demo login -> email: demo@skillswap.dev  password: ${DEMO_PASSWORD}`);
+  console.log(`Org/admin logins (password ${DEMO_PASSWORD}): admin@skillswap.dev, ngo@skillswap.dev (verified NGO), startup@skillswap.dev (verified startup), smallbiz@skillswap.dev (pending)`);
+  console.log('Challenges: open unpaid pilot-college, open paid, open credit-based, in-progress with workspace, completed with verified portfolio, 1 draft, 1 open report.');
   await mongoose.disconnect();
 })().catch((err)=>{console.error(err);process.exit(1);});

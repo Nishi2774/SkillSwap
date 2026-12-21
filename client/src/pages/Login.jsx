@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth, homeForRole } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 
 export default function Login() {
@@ -19,7 +19,7 @@ export default function Login() {
     try {
       const user = await login(form);
       toast(`Welcome back, ${user.name}!`);
-      navigate('/dashboard');
+      navigate(homeForRole(user.role));
     } catch (err) { setError(err.message); }
     finally { setBusy(false); }
   };

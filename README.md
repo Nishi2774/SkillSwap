@@ -14,7 +14,11 @@ features work together to make it more than a messaging app:
 5. **Mentorship & sessions** — request a mentor, schedule sessions, track goals.
 6. **Campus communities** — verified clubs/colleges organising skill-sharing events.
 
-No money changes hands — students trade knowledge, time credits and real work.
+No money changes hands between students — they trade knowledge, time credits and real
+work. On top of the student platform sits an **organisation challenge layer**: small
+businesses, startups and NGOs post real-world challenges, students apply and form
+teams, and completed work becomes verified portfolio proof. The rollout starts with a
+**one-college pilot in Pune** before expanding across the city.
 
 > Built by **Nishi Agarwal** as a technical assessment for the Software Developer Intern
 > role at Frigga Cloud.
@@ -38,6 +42,66 @@ add the finished work to their portfolios with verified endorsements. Both gain
 experience — that outcome, not message count, is what the platform optimises for.
 
 ## Features
+
+### Organisations & real-world challenges (Pune pilot)
+Three account roles, enforced with JWT + `requireRole` middleware (role is read from
+the database on every request, so a token can never upgrade itself):
+
+| Role | Can do |
+|---|---|
+| **Student** | Find challenges, apply with portfolio, join teams, build a verified portfolio |
+| **Organisation** (small business / startup / NGO) | Post challenges, select teams, run a workspace, review submissions, give completion feedback |
+| **Administrator** | Verify/reject/suspend organisations, moderate challenges, resolve reports, view metrics |
+
+Admin accounts are **never self-service** — registration only accepts `student` or
+`organisation`; admins are created by the seed script / directly in the database.
+
+- **Organisation registration & verification** — separate organisation accounts with a
+  profile (type, description, website, Pune city/area, contact email, logo upload via
+  the same local/Cloudinary storage as avatars, optional registration number and proof
+  link). Verification status: `pending → verified / rejected / suspended`, decided by
+  an admin with review notes. Editing identity fields (name, type, registration
+  number, proof link) sends a verified organisation back to `pending`.
+- **Challenge posting** — problem description, required skills, category, deadline,
+  expected deliverables, team size, location/mode (remote / on-site in Pune / hybrid),
+  and eligibility (pilot college only, or open to all). Browse/search/filter by skill,
+  category, compensation, mode, city and eligibility, with pagination.
+- **Student applications** — cover note, skills explanation, attached portfolio items
+  and availability. Students track status (`applied → shortlisted → accepted /
+  rejected / withdrawn`) in My Applications; organisations shortlist/accept/reject
+  (rejection requires a reason) and team size is enforced server-side.
+- **Team formation & workspace** — accepting students forms the challenge team and a
+  workspace (backed by the existing project/task system): tasks with assignees,
+  progress %, announcements, deliverable submissions, and organisation review
+  (approve / request changes with feedback). Team members can chat in real time.
+- **Verified project portfolio** — completing a challenge creates a verified
+  completion record, a verified portfolio item and an organisation endorsement on each
+  student's profile, with the organisation's rating and written feedback.
+- **Trust & safety** — students can report suspicious organisations/challenges;
+  admins work a moderation queue (verify/suspend organisations, flag/remove challenges,
+  resolve reports) and reporters are notified of outcomes.
+
+#### Trust rules — and how each is enforced
+| Rule | Enforcement |
+|---|---|
+| Organisations must be verified before publishing public challenges | Server-side: unverified organisations can save drafts, publishing returns `403`; suspended/rejected organisations' open challenges are closed and hidden |
+| Students know if a project is paid, unpaid or credit-based | `compensation.type` is required and shown as a prominent badge on every card/detail page; paid requires an amount, credit-based requires a credit amount (validated) |
+| No fake certificates | A challenge may only claim a certificate if it names the issuing organisation; the UI states certificates are issued by the organisation, not SkillSwap; misleading claims can be reported and removed by an admin (policy + moderation — see limitations) |
+| Students agree to project terms before starting | Accepted students must explicitly accept the terms (compensation, deliverables, deadline, certificate terms); acceptance is timestamped and workspace access returns `403` until then |
+| Organisations must give feedback on completed work | Completion is blocked unless every active team member has a rating **and** written feedback |
+| Students can report suspicious organisations/projects | Report flow with reason categories, status tracking for the reporter, admin moderation queue |
+
+Credit-based challenges pay skill credits from the organisation's balance through the
+existing credit ledger (idempotent per challenge+student; insufficient balance blocks
+completion before any state changes). Paid challenges record the stated amount only —
+**SkillSwap does not process money** (see limitations).
+
+**Pune pilot plan:** launch with one pilot college (seeded as *Pune Pilot College*;
+pilot-only challenges check the student's college), a small set of verified local
+NGOs/startups/small businesses, and outcome metrics (`/api/stats`: organisations by
+type, challenges posted/completed, applications, teams formed, verified completions,
+reports resolved). Once the pilot shows completed challenges and feedback quality,
+open eligibility beyond the pilot college and onboard organisations across Pune.
 
 ### Core exchange flow
 - **Authentication** — register/login with JWT, bcryptjs password hashing, protected API
@@ -361,15 +425,24 @@ npm run seed
 ```
 
 Creates 8 demo students (availability, goals, starter credits), exchanges, reviews,
-chat, mentorships + sessions, projects, portfolio + endorsements, and communities
-with events. Demo account: 3 credits, teaches React to Priya, learns guitar from
-Kabir, leads the bakery-website project, owns the verified Frigga Coding Club.
+chat, mentorships + sessions, projects, portfolio + endorsements, communities with
+events, **and the Pune pilot organisation layer**: a verified NGO (Pune Community
+Trust), a verified startup (QuickKart Labs), a pending small business, open paid /
+unpaid / credit-based challenges, applications, an in-progress team workspace with
+tasks and a submission, a completed challenge with verified portfolio feedback, and
+one open report in the admin queue. Demo student: 3 credits, teaches React to Priya,
+learns guitar from Kabir, leads the bakery-website project, studies at Pune Pilot
+College, and is on an active challenge team.
 
-**Demo login**
+**Demo logins** (all `Demo@123`)
 
-| Email | Password |
-|---|---|
-| `demo@skillswap.dev` | `Demo@123` |
+| Role | Email | Password |
+|---|---|---|
+| Student | `demo@skillswap.dev` | `Demo@123` |
+| Organisation (verified NGO) | `ngo@skillswap.dev` | `Demo@123` |
+| Organisation (verified startup) | `startup@skillswap.dev` | `Demo@123` |
+| Organisation (pending small business) | `smallbiz@skillswap.dev` | `Demo@123` |
+| Administrator | `admin@skillswap.dev` | `Demo@123` |
 
 All seeded accounts (`aarav@`, `priya@`, `kabir@`, `ananya@`, `rohan@`, `sneha@`,
 `meera@skillswap.dev`) use the same password, so you can log in as the other side of a
@@ -461,6 +534,32 @@ All responses are JSON: `{ success: true, ... }` on success and
 | POST | `/api/communities/:id/join` · `/leave` | Yes | Join / leave community |
 | POST | `/api/communities/:id/events` | Yes | Admin creates event (members notified) |
 | POST | `/api/communities/:id/events/:eventId/rsvp` | Yes | RSVP attending/not |
+| GET | `/api/organisations` · `/:id` | No | Browse organisations (type/city/search/verifiedOnly) / public profile |
+| GET/PUT | `/api/organisations/me` | Org | Own organisation profile (identity edits reset verification) |
+| POST | `/api/organisations/me/logo` | Org | Upload logo (validated image, local/Cloudinary) |
+| GET | `/api/organisations/me/dashboard` | Org | Challenge/application/team/completion counts |
+| POST/GET | `/api/challenges` | Org / No | Create draft or publish (verified orgs only) / browse-filter-paginate |
+| GET/PUT | `/api/challenges/:id` | No* / Org | Detail (*drafts owner/admin only) / owner edits |
+| POST | `/api/challenges/:id/publish` · `/close` | Org | Publish (verified only) / close |
+| GET | `/api/challenges/mine` | Org | Own challenges, all statuses |
+| POST | `/api/challenges/:id/apply` | Student | Apply (cover note, skills, portfolio, availability) |
+| GET | `/api/applications/mine` | Student | My applications + statuses |
+| GET | `/api/challenges/:id/applications` | Org | Applicants for own challenge |
+| PATCH | `/api/applications/:id/status` | Org | Shortlist/accept/reject (reject needs reason; team cap) |
+| POST | `/api/applications/:id/withdraw` | Student | Withdraw application |
+| POST | `/api/challenges/:id/accept-terms` | Student | Accept project terms (gates workspace access) |
+| GET | `/api/challenges/:id/workspace` | Org/Team | Team, tasks, submissions, announcements, progress % |
+| POST/PATCH | `/api/challenges/:id/tasks[/:taskId]` | Org/Team | Create / update workspace tasks |
+| POST | `/api/challenges/:id/announcements` | Org | Post team announcement |
+| POST/GET | `/api/challenges/:id/submissions` | Team | Submit deliverable / list submissions |
+| PATCH | `/api/submissions/:id/review` | Org | Approve / request changes (feedback required) |
+| POST | `/api/challenges/:id/complete` | Org | Complete with per-student rating+feedback; credit payout |
+| GET | `/api/verified-completions/student/:id` | No | Verified organisation completions for a student |
+| POST/GET | `/api/reports` · `/api/reports/mine` | Student | Report org/challenge / track report status |
+| GET/PATCH | `/api/admin/organisations[/:id/verify]` | Admin | Verification queue / verify-reject-suspend |
+| GET/PATCH | `/api/admin/challenges[/:id/moderate]` | Admin | Challenge moderation (flag/remove/restore/close) |
+| GET/PATCH | `/api/admin/reports[/:id]` | Admin | Reports queue / resolve-dismiss |
+| GET | `/api/admin/metrics` | Admin | Extended platform metrics |
 
 **Socket.IO events** (JWT in handshake `auth.token`): client → server
 `message:send` (with ack), `message:read`, `typing`; server → client `message:new`,
@@ -488,13 +587,20 @@ npm run test:client   # Vitest component/page tests only
   credit-service transaction detection + idempotent replay, mentorship chat unlock,
   project apply/accept/tasks/authorisation/complete, portfolio + endorsement rules
   (self/outsider/duplicate), community join/admin-only events/RSVP, and outcome metrics.
-  **Current counts: backend 40/40, frontend 19/19.**
+  The organisation suite (`organisation-challenges.test.js`) covers the RBAC matrix,
+  admin self-registration block, unverified draft-but-cannot-publish, compensation and
+  certificate validation, application lifecycle/duplicates/rejection-reason/team cap,
+  the terms-acceptance workspace gate, task/submission authorisation, feedback-required
+  completion, idempotent credit payout, report + admin moderation, suspend-closes-
+  challenges, and extended stats. **Current counts: backend 55/55, frontend 28/28.**
 - **Frontend** (`client/src/test/`): Vitest + React Testing Library — student card
   (match/rating/verified/social/initials, swap form), login validation + error handling,
   browse pagination + search/category filters, notification bell unread badge + dropdown,
   confirmation dialog, empty states, verified-swap badge, and the platform components
   (project card, community card + verified badge, session card credit cost, wallet
-  summary, live stats bar).
+  summary, live stats bar), and the organisation components (paid/unpaid/credit
+  compensation badges, org verification badges/banner, application statuses, register
+  account-type chooser, extended stats).
 
 **Clean-clone test run:** `npm install && npm run install:all && npm test`.
 Notes: the backend suite uses `mongodb-memory-server`, which downloads a MongoDB
@@ -581,9 +687,19 @@ runs (uploads persist in a Docker volume).
 |---|---|
 | ![Wallet](docs/screenshots/wallet.png) | ![Communities](docs/screenshots/communities.png) |
 
+| Challenges (compensation badges) | Organisation dashboard (verification) |
+|---|---|
+| ![Challenges](docs/screenshots/challenges.png) | ![Organisation dashboard](docs/screenshots/organisation.png) |
+
+| Challenge workspace | Admin moderation queue |
+|---|---|
+| ![Challenge workspace](docs/screenshots/workspace.png) | ![Admin dashboard](docs/screenshots/admin.png) |
+
 How to capture: run `npm run seed` and `npm run dev`, open http://localhost:5173,
 log in as the demo user, and screenshot Landing, Explore, Dashboard, Profile, Chat,
-Notifications, Sessions, Projects, Wallet and Communities into `docs/screenshots/`
+Notifications, Sessions, Projects, Wallet, Communities, Challenges, Organisation
+dashboard (log in as `ngo@skillswap.dev`), Workspace and Admin (log in as
+`admin@skillswap.dev`) into `docs/screenshots/`
 with the filenames used above.
 
 ## Known limitations
@@ -616,6 +732,16 @@ with the filenames used above.
 - **JWTs are stored in `localStorage`**; an httpOnly-cookie flow would be more hardened
   for production. Presence is in-memory per server instance (multi-instance deployment
   would need the Socket.IO Redis adapter).
+- **No payment processing.** Paid challenges display and record the organisation's
+  stated amount; payment happens outside SkillSwap. Credit-based challenges move
+  skill credits only.
+- **Certificate authenticity is organisation attestation + moderation.** SkillSwap
+  requires the issuer to be named and disclaims issuing certificates itself, and
+  admins can remove misleading challenges after reports — it cannot independently
+  verify every certificate an organisation claims to offer.
+- **Organisation verification is manual admin review** of the profile, registration
+  number and proof link provided. There is no automated registry check (e.g. MCA/NGO
+  Darpan) yet; that integration is the natural next step before scaling beyond Pune.
 - Search is regex-based with a text index available; Atlas Search would be the next step
   at larger scale.
 
@@ -631,6 +757,8 @@ with the filenames used above.
 | 6 | Mentorship, sessions & campus communities | ✅ Done (goals, events, RSVP) |
 | 7 | Security, testing & deployment | ✅ Code-ready (tests green, deploy configs + steps) |
 | 8 | Pilot with actual students & collect feedback | ⏳ Next — needs real students; outcome metrics (`/api/stats`) are ready to measure it |
+| 9 | Organisation challenges (businesses/startups/NGOs) | ✅ Done (RBAC, verification, applications, workspace, verified completions, reports/admin) |
+| 10 | One-college Pune pilot → expand across Pune | ⏳ Next — pilot eligibility, seed story and metrics ready; needs a real college + organisations |
 
 ## AI development experience — Code0
 

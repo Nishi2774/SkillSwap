@@ -8,6 +8,7 @@ import StarRating from '../components/StarRating';
 import ConfirmDialog from '../components/ConfirmDialog';
 import VerifiedBadge from '../components/VerifiedBadge';
 import PortfolioSection from '../components/PortfolioSection';
+import VerifiedCompletions from '../components/VerifiedCompletions';
 
 export default function Profile() {
   const { user, setUser } = useAuth();
@@ -147,6 +148,7 @@ export default function Profile() {
         </fieldset>
         <button className="btn btn-primary" disabled={busy}>{busy ? 'Saving…' : 'Save profile'}</button>
       </form>
+      <VerifiedCompletions studentId={user._id} />
       <PortfolioSection userId={user._id} isOwn />
       <ConfirmDialog open={confirmDelete} title="Remove your profile photo?"
         message="Your initials will be shown instead. You can upload a new photo any time."

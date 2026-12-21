@@ -136,3 +136,86 @@ export const statsApi = {
 };
 export const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 export const TIME_SLOTS = ['morning','afternoon','evening'];
+
+// ---- Organisations, challenges, applications, reports, admin ----
+// Response shapes are handled defensively in pages (list may be a bare array
+// or wrapped, e.g. { challenges, pagination } / { challenges, pages, total }).
+const qs = (obj) => {
+  const params = new URLSearchParams();
+  Object.entries(obj).forEach(([k, v]) => {
+    if (v !== '' && v !== undefined && v !== null && v !== false) params.set(k, v === true ? '1' : v);
+  });
+  const s = params.toString();
+  return s ? `?${s}` : '';
+};
+export const organisationsApi = {
+  list: ({ type = '', city = '', search = '', verifiedOnly = false } = {}) =>
+    api(`/organisations${qs({ type, city, search, verifiedOnly })}`),
+  get: (id) => api(`/organisations/${id}`),
+  updateMe: (payload) => api('/organisations/me', { method: 'PUT', body: payload }),
+  uploadLogo: (file) => {
+    const formData = new FormData();
+    formData.append('logo', file);
+    return api('/organisations/me/logo', { method: 'POST', formData });
+  },
+  dashboard: () => api('/organisations/me/dashboard'),
+};
+export const challengesApi = {
+  list: ({ search = '', skill = '', category = '', compensationType = '', mode = '', city = '', eligibility = '', page = 1, limit = 12 } = {}) =>
+    api(`/challenges${qs({ search, skill, category, compensationType, mode, city, eligibility, page, limit })}`),
+  get: (id) => api(`/challenges/${id}`),
+  create: (payload) => api('/challenges', { method: 'POST', body: payload }),
+  update: (id, payload) => api(`/challenges/${id}`, { method: 'PUT', body: payload }),
+  publish: (id) => api(`/challenges/${id}/publish`, { method: 'POST' }),
+  close: (id) => api(`/challenges/${id}/close`, { method: 'POST' }),
+  mine: () => api('/challenges/mine'),
+  apply: (id, payload) => api(`/challenges/${id}/apply`, { method: 'POST', body: payload }),
+  applications: (id) => api(`/challenges/${id}/applications`),
+  acceptTerms: (id) => api(`/challenges/${id}/accept-terms`, { method: 'POST' }),
+  workspace: (id) => api(`/challenges/${id}/workspace`),
+  createTask: (id, payload) => api(`/challenges/${id}/tasks`, { method: 'POST', body: payload }),
+  updateTask: (id, taskId, payload) => api(`/challenges/${id}/tasks/${taskId}`, { method: 'PATCH', body: payload }),
+  announce: (id, payload) => api(`/challenges/${id}/announcements`, { method: 'POST', body: payload }),
+  submitWork: (id, payload) => api(`/challenges/${id}/submissions`, { method: 'POST', body: payload }),
+  reviewSubmission: (submissionId, payload) => api(`/submissions/${submissionId}/review`, { method: 'PATCH', body: payload }),
+  complete: (id, payload) => api(`/challenges/${id}/complete`, { method: 'POST', body: payload }),
+};
+export const applicationsApi = {
+  mine: () => api('/applications/mine'),
+  setStatus: (id, payload) => api(`/applications/${id}/status`, { method: 'PATCH', body: payload }),
+  withdraw: (id) => api(`/applications/${id}/withdraw`, { method: 'POST' }),
+};
+export const verifiedCompletionsApi = {
+  forStudent: (studentId) => api(`/verified-completions/student/${studentId}`),
+};
+export const reportsApi = {
+  create: (payload) => api('/reports', { method: 'POST', body: payload }),
+  mine: () => api('/reports/mine'),
+};
+export const adminApi = {
+  organisations: (status = '') => api(`/admin/organisations${qs({ status })}`),
+  verifyOrganisation: (id, payload) => api(`/admin/organisations/${id}/verify`, { method: 'PATCH', body: payload }),
+  challenges: () => api('/admin/challenges'),
+  moderateChallenge: (id, payload) => api(`/admin/challenges/${id}/moderate`, { method: 'PATCH', body: payload }),
+  reports: (status = '') => api(`/admin/reports${qs({ status })}`),
+  updateReport: (id, payload) => api(`/admin/reports/${id}`, { method: 'PATCH', body: payload }),
+  metrics: () => api('/admin/metrics'),
+};
+export const ORG_TYPES = [
+  ['small-business', 'Small business'],
+  ['startup', 'Startup'],
+  ['ngo', 'NGO'],
+];
+export const REPORT_REASONS = [
+  ['fake-certificate', 'Fake or misleading certificate'],
+  ['suspicious', 'Suspicious organisation / activity'],
+  ['payment-issue', 'Payment issue'],
+  ['misleading', 'Misleading challenge description'],
+  ['other', 'Other'],
+];
+// Defensive list extraction: bare array or { <key>: [...] } wrappers.
+export const listFrom = (data, ...keys) => {
+  if (Array.isArray(data)) return data;
+  for (const k of keys) if (Array.isArray(data?.[k])) return data[k];
+  return [];
+};

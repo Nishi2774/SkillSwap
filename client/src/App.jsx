@@ -19,6 +19,15 @@ import Sessions from './pages/Sessions';
 import Communities from './pages/Communities';
 import CommunityDetail from './pages/CommunityDetail';
 import Wallet from './pages/Wallet';
+import Challenges from './pages/Challenges';
+import ChallengeDetail from './pages/ChallengeDetail';
+import ChallengeWorkspace from './pages/ChallengeWorkspace';
+import MyApplications from './pages/MyApplications';
+import Organisations from './pages/Organisations';
+import OrganisationDashboard from './pages/OrganisationDashboard';
+import AdminDashboard from './pages/AdminDashboard';
+
+const studentOnly = (el) => <ProtectedRoute roles={['student']}>{el}</ProtectedRoute>;
 
 export default function App() {
   return (
@@ -31,18 +40,25 @@ export default function App() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/verify-email" element={<VerifyEmail />} />
-        <Route path="/browse" element={<ProtectedRoute><Browse /></ProtectedRoute>} />
-        <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-        <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+        <Route path="/browse" element={studentOnly(<Browse />)} />
+        <Route path="/dashboard" element={studentOnly(<Dashboard />)} />
+        <Route path="/profile" element={studentOnly(<Profile />)} />
         <Route path="/students/:id" element={<ProtectedRoute><StudentProfile /></ProtectedRoute>} />
         <Route path="/chat" element={<ProtectedRoute><Chat /></ProtectedRoute>} />
         <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
-        <Route path="/projects" element={<ProtectedRoute><Projects /></ProtectedRoute>} />
-        <Route path="/projects/:id" element={<ProtectedRoute><ProjectDetail /></ProtectedRoute>} />
-        <Route path="/sessions" element={<ProtectedRoute><Sessions /></ProtectedRoute>} />
-        <Route path="/communities" element={<ProtectedRoute><Communities /></ProtectedRoute>} />
-        <Route path="/communities/:id" element={<ProtectedRoute><CommunityDetail /></ProtectedRoute>} />
-        <Route path="/wallet" element={<ProtectedRoute><Wallet /></ProtectedRoute>} />
+        <Route path="/projects" element={studentOnly(<Projects />)} />
+        <Route path="/projects/:id" element={studentOnly(<ProjectDetail />)} />
+        <Route path="/sessions" element={studentOnly(<Sessions />)} />
+        <Route path="/communities" element={studentOnly(<Communities />)} />
+        <Route path="/communities/:id" element={studentOnly(<CommunityDetail />)} />
+        <Route path="/wallet" element={studentOnly(<Wallet />)} />
+        <Route path="/challenges" element={<ProtectedRoute><Challenges /></ProtectedRoute>} />
+        <Route path="/challenges/:id" element={<ProtectedRoute><ChallengeDetail /></ProtectedRoute>} />
+        <Route path="/challenges/:id/workspace" element={<ProtectedRoute><ChallengeWorkspace /></ProtectedRoute>} />
+        <Route path="/my-applications" element={studentOnly(<MyApplications />)} />
+        <Route path="/organisations" element={<ProtectedRoute><Organisations /></ProtectedRoute>} />
+        <Route path="/organisation" element={<ProtectedRoute roles={['organisation']}><OrganisationDashboard /></ProtectedRoute>} />
+        <Route path="/admin" element={<ProtectedRoute roles={['admin']}><AdminDashboard /></ProtectedRoute>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <footer className="footer">SkillSwap — trade skills, not money. Built with the MERN stack by Nishi Agarwal.</footer>

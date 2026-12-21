@@ -46,6 +46,8 @@ const projectSchema = new mongoose.Schema(
     applications: { type: [applicationSchema], default: [] },
     tasks: { type: [taskSchema], default: [] },
     completedAt: { type: Date, default: null },
+    // Set when this project is the workspace backing an organisation challenge.
+    challenge: { type: mongoose.Schema.Types.ObjectId, ref: 'Challenge', default: null },
   },
   { timestamps: true }
 );

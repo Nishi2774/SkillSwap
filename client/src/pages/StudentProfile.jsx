@@ -11,6 +11,7 @@ import VerifiedBadge from '../components/VerifiedBadge';
 import EmptyState from '../components/EmptyState';
 import Skeleton from '../components/Skeleton';
 import PortfolioSection from '../components/PortfolioSection';
+import VerifiedCompletions from '../components/VerifiedCompletions';
 import { useToast } from '../context/ToastContext';
 
 export default function StudentProfile() {
@@ -93,11 +94,12 @@ export default function StudentProfile() {
                 </div>
               </article>
             ))}
+          <VerifiedCompletions studentId={student._id} />
           <PortfolioSection userId={student._id} isOwn={String(student._id) === String(user._id)} />
         </section>
         <aside>
-          {String(student._id) !== String(user._id) && <UserCard student={student} currentUser={user} />}
-          {String(student._id) !== String(user._id) && student.skillsOffered?.length > 0 && (
+          {String(student._id) !== String(user._id) && (user.role || 'student') === 'student' && <UserCard student={student} currentUser={user} />}
+          {String(student._id) !== String(user._id) && (user.role || 'student') === 'student' && student.skillsOffered?.length > 0 && (
             <form className="card auth-card" onSubmit={async (e) => {
               e.preventDefault(); setMentorBusy(true);
               try {

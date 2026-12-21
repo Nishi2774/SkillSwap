@@ -30,3 +30,7 @@ export function AuthProvider({ children }) {
   );
 }
 export const useAuth = () => useContext(AuthContext);
+
+// Landing page per account role (legacy users without a role are students).
+export const homeForRole = (role) =>
+  role === 'organisation' ? '/organisation' : role === 'admin' ? '/admin' : '/dashboard';

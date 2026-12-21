@@ -3,6 +3,7 @@ const Message = require('../models/Message');
 const ExchangeRequest = require('../models/ExchangeRequest');
 const User = require('../models/User');
 const Mentorship = require('../models/Mentorship');
+const Challenge = require('../models/Challenge');
 const ApiError = require('../utils/ApiError');
 const { emitToUser, isOnline } = require('../realtime');
 const { notify } = require('./notificationService');
@@ -22,7 +23,21 @@ const assertCanChat = async (a,b) => {
     status: 'active',
     $or: [{ mentor: a, mentee: b }, { mentor: b, mentee: a }],
   });
-  if (!mentorship) throw new ApiError(403,'Chat unlocks after an exchange or mentorship is accepted');
+  if (mentorship) return null;
+  // An accepted challenge team also unlocks chat: organisation <-> active
+  // member, and active member <-> active member (completed teams keep it).
+  const teamStatuses = ['active', 'completed'];
+  const challengeTeam = await Challenge.findOne({
+    $or: [
+      { organisation: a, teamMembers: { $elemMatch: { student: b, status: { $in: teamStatuses } } } },
+      { organisation: b, teamMembers: { $elemMatch: { student: a, status: { $in: teamStatuses } } } },
+      { $and: [
+        { teamMembers: { $elemMatch: { student: a, status: { $in: teamStatuses } } } },
+        { teamMembers: { $elemMatch: { student: b, status: { $in: teamStatuses } } } },
+      ] },
+    ],
+  });
+  if (!challengeTeam) throw new ApiError(403,'Chat unlocks after an exchange, mentorship or challenge team is accepted');
   return null;
 };
 

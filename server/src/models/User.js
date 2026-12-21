@@ -13,7 +13,29 @@ const availabilitySchema = new mongoose.Schema({
   day:{type:String,enum:DAYS,required:true},
   slots:{type:[{type:String,enum:TIME_SLOTS}],default:[]},
 },{_id:false});
+const ORG_TYPES=['small-business','startup','ngo'];
+const VERIFICATION_STATUSES=['pending','verified','rejected','suspended'];
+// Embedded organisation profile (role:'organisation' accounts only; null for
+// students/admins). New organisations start 'pending' and must be verified by
+// an admin before they can publish challenges.
+const organisationSchema=new mongoose.Schema({
+  name:{type:String,trim:true,maxlength:120,default:''},
+  type:{type:String,enum:ORG_TYPES,default:'small-business'},
+  description:{type:String,trim:true,maxlength:1000,default:''},
+  website:{type:String,trim:true,maxlength:300,default:''},
+  city:{type:String,trim:true,maxlength:80,default:'Pune'},
+  area:{type:String,trim:true,maxlength:80,default:''},
+  contactEmail:{type:String,trim:true,lowercase:true,maxlength:160,default:''},
+  logoUrl:{type:String,trim:true,default:''},
+  registrationNumber:{type:String,trim:true,maxlength:80,default:''},
+  proofLink:{type:String,trim:true,maxlength:300,default:''},
+  verificationStatus:{type:String,enum:VERIFICATION_STATUSES,default:'pending'},
+  reviewNotes:{type:String,trim:true,maxlength:1000,default:''},
+  verifiedAt:{type:Date,default:null},
+},{_id:false});
 const userSchema = new mongoose.Schema({
+  role:{type:String,enum:['student','organisation','admin'],default:'student',index:true},
+  organisation:{type:organisationSchema,default:null},
   name:{type:String,required:[true,'Name is required'],trim:true,minlength:2,maxlength:80},
   email:{type:String,required:[true,'Email is required'],unique:true,lowercase:true,trim:true,match:[/^\S+@\S+\.\S+$/,'Please provide a valid email']},
   password:{type:String,required:[true,'Password is required'],minlength:6,select:false},
@@ -59,10 +81,14 @@ userSchema.methods.toJSON = function(){
   const obj=this.toObject();
   delete obj.password; delete obj.emailVerificationTokenHash; delete obj.emailVerificationExpires;
   delete obj.passwordResetTokenHash; delete obj.passwordResetExpires; delete obj.__v;
+  if(!obj.role) obj.role='student';
+  if(obj.organisation===undefined) obj.organisation=null;
   obj.profileCompletion = profileCompletion(obj);
   return obj;
 };
 userSchema.statics.CATEGORIES = CATEGORIES;
+userSchema.statics.ORG_TYPES = ORG_TYPES;
+userSchema.statics.VERIFICATION_STATUSES = VERIFICATION_STATUSES;
 userSchema.statics.DAYS = DAYS;
 userSchema.statics.TIME_SLOTS = TIME_SLOTS;
 module.exports = mongoose.model('User', userSchema);

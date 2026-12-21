@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth, homeForRole } from '../context/AuthContext';
 import StatsBar from '../components/StatsBar';
 
 const FEATURES = [
@@ -9,6 +9,7 @@ const FEATURES = [
   ['🏆','Proof of skills','Portfolio work endorsed by verified collaborators — not just claims on a profile.'],
   ['🧭','Mentorship & sessions','Request a mentor, schedule sessions, track goals and progress.'],
   ['🏫','Campus communities','Verified clubs and colleges organising skill-sharing events across institutions.'],
+  ['🏢','Organisation challenges','Verified small businesses, startups and NGOs post real challenges — compensation and terms stated up front, completed work verified on your profile.'],
 ];
 export default function Landing() {
   const { user } = useAuth();
@@ -24,8 +25,8 @@ export default function Landing() {
         </p>
         <div className="row-gap hero-cta">
           {user ? (
-            <><Link className="btn btn-primary btn-large" to="/browse">Explore students</Link>
-              <Link className="btn btn-ghost btn-large" to="/dashboard">My dashboard</Link></>
+            <><Link className="btn btn-primary btn-large" to="/challenges">Browse challenges</Link>
+              <Link className="btn btn-ghost btn-large" to={homeForRole(user.role)}>My dashboard</Link></>
           ) : (
             <><Link className="btn btn-primary btn-large" to="/register">Create free account</Link>
               <Link className="btn btn-ghost btn-large" to="/login">Log in</Link></>

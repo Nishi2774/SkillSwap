@@ -12,6 +12,13 @@ export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = () => setMenuOpen(false);
   const onLogout = () => { logout(); navigate('/'); };
+  const role = user?.role || 'student';
+  const displayName = role === 'organisation' ? (user.organisation?.name || user.name) : user?.name;
+  const chatLink = (
+    <NavLink to="/chat" className="nav-chat">
+      Chat{unreadMessages > 0 && <span className="count-badge inline">{unreadMessages}</span>}
+    </NavLink>
+  );
   return (
     <header className="navbar">
       <Link to="/" className="brand" onClick={closeMenu}><span className="brand-mark">⇄</span> SkillSwap</Link>
@@ -20,20 +27,41 @@ export default function Navbar() {
       <nav className={`nav-links ${menuOpen ? 'open' : ''}`} onClick={closeMenu}>
         {user ? (
           <>
-            <NavLink to="/browse">Explore</NavLink>
-            <NavLink to="/dashboard">Dashboard</NavLink>
-            <NavLink to="/sessions">Sessions</NavLink>
-            <NavLink to="/projects">Projects</NavLink>
-            <NavLink to="/communities">Communities</NavLink>
-            <NavLink to="/wallet" className="nav-wallet" title="Skill credit balance">
-              🪙 {user.creditBalance ?? 0}
-            </NavLink>
-            <NavLink to="/chat" className="nav-chat">
-              Chat{unreadMessages > 0 && <span className="count-badge inline">{unreadMessages}</span>}
-            </NavLink>
-            <NavLink to="/profile">Profile</NavLink>
+            {role === 'student' && (
+              <>
+                <NavLink to="/browse">Explore</NavLink>
+                <NavLink to="/dashboard">Dashboard</NavLink>
+                <NavLink to="/challenges">Challenges</NavLink>
+                <NavLink to="/my-applications">My Applications</NavLink>
+                <NavLink to="/sessions">Sessions</NavLink>
+                <NavLink to="/projects">Projects</NavLink>
+                <NavLink to="/communities">Communities</NavLink>
+                <NavLink to="/wallet" className="nav-wallet" title="Skill credit balance">
+                  🪙 {user.creditBalance ?? 0}
+                </NavLink>
+                {chatLink}
+                <NavLink to="/profile">Profile</NavLink>
+              </>
+            )}
+            {role === 'organisation' && (
+              <>
+                <NavLink to="/challenges">Challenges</NavLink>
+                <NavLink to="/organisation">Organisation dashboard</NavLink>
+                <NavLink to="/organisations">Organisations</NavLink>
+                <span className="nav-wallet" title="Skill credit balance">🪙 {user.creditBalance ?? 0}</span>
+                {chatLink}
+              </>
+            )}
+            {role === 'admin' && (
+              <>
+                <NavLink to="/admin">Admin</NavLink>
+                <NavLink to="/challenges">Challenges</NavLink>
+                <NavLink to="/organisations">Organisations</NavLink>
+                {chatLink}
+              </>
+            )}
             <NotificationBell />
-            <span className="nav-user"><Avatar user={user} size={34} /><span className="nav-user-name">{user.name}</span></span>
+            <span className="nav-user"><Avatar user={user} size={34} /><span className="nav-user-name">{displayName}</span></span>
             <button className="btn btn-ghost btn-small" onClick={onLogout}>Log out</button>
           </>
         ) : (

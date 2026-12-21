@@ -12,6 +12,11 @@ const portfolioItemSchema = new mongoose.Schema(
     imageUrl: { type: String, trim: true, default: '' },
     project: { type: mongoose.Schema.Types.ObjectId, ref: 'Project', default: null },
     exchangeRequest: { type: mongoose.Schema.Types.ObjectId, ref: 'ExchangeRequest', default: null },
+    // Organisation-challenge completions create a verified item automatically.
+    source: { type: String, enum: ['manual', 'organisation-challenge'], default: 'manual' },
+    verified: { type: Boolean, default: false },
+    organisation: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    challenge: { type: mongoose.Schema.Types.ObjectId, ref: 'Challenge', default: null },
   },
   { timestamps: true }
 );

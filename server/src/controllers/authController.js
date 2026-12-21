@@ -6,7 +6,7 @@ const { createToken, hashToken } = require('../utils/tokens');
 const { sendVerificationEmail, sendPasswordResetEmail } = require('../services/mailer');
 const { grantStarterCredits } = require('../services/creditService');
 
-const authResponse=(res,status,user)=>res.status(status).json({success:true,token:generateToken(user._id),user});
+const authResponse=(res,status,user)=>res.status(status).json({success:true,token:generateToken(user),user});
 
 const issueVerification=async(user)=>{
   const {raw,hash}=createToken();
@@ -20,8 +20,26 @@ const issueVerification=async(user)=>{
 // verification banner with a resend button until the email is verified.
 const register=asyncHandler(async(req,res)=>{
   const {name,email,password,college,skillsOffered,skillsWanted,availability,learningGoals,sessionMode}=req.body;
+  const role=req.body.role||'student';
+  // Admin accounts are created by the platform (seed/ops), never self-registered.
+  if(role==='admin') throw new ApiError(400,'Admin accounts cannot self-register');
+  if(!['student','organisation'].includes(role)) throw new ApiError(400,'role must be student or organisation');
   if(await User.findOne({email})) throw new ApiError(409,'An account with this email already exists');
-  const user=await User.create({name,email,password,college,skillsOffered,skillsWanted,availability,learningGoals,sessionMode});
+  let organisation=null;
+  if(role==='organisation'){
+    const org=req.body.organisation||{};
+    organisation={
+      name:org.name||name, type:org.type||'small-business',
+      description:org.description||'', website:org.website||'',
+      city:org.city||'Pune', area:org.area||'',
+      contactEmail:org.contactEmail||email, logoUrl:org.logoUrl||'',
+      registrationNumber:org.registrationNumber||'', proofLink:org.proofLink||'',
+      // New organisations always start pending admin verification, whatever
+      // the client sends.
+      verificationStatus:'pending', reviewNotes:'', verifiedAt:null,
+    };
+  }
+  const user=await User.create({name,email,password,college,skillsOffered,skillsWanted,availability,learningGoals,sessionMode,role,organisation});
   await grantStarterCredits(user);
   const fresh=await User.findById(user._id);
   await issueVerification(user);

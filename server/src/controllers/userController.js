@@ -5,6 +5,8 @@ const {computeMatch}=require('../utils/matching');
 const {isOnline}=require('../realtime');
 const storage=require('../services/storage');
 const PortfolioItem=require('../models/PortfolioItem');
+const VerifiedCompletion=require('../models/VerifiedCompletion');
+const {STUDENT_FILTER}=require('./statsController');
 
 const escapeRegex=(s)=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const withMatch=(me,user,portfolioCount=0)=>{
@@ -25,7 +27,7 @@ const browseUsers=asyncHandler(async(req,res)=>{
   const page=Math.max(1,parseInt(req.query.page,10)||1);
   const limit=Math.min(50,Math.max(1,parseInt(req.query.limit,10)||12));
   const minMatch=Math.min(100,Math.max(0,parseInt(req.query.minMatch,10)||0));
-  const filter={_id:{$ne:req.user._id}};
+  const filter={_id:{$ne:req.user._id},...STUDENT_FILTER};
   const conditions=[];
   if(search.trim()){
     const rx=new RegExp(escapeRegex(search.trim()),'i');
@@ -52,7 +54,7 @@ const browseUsers=asyncHandler(async(req,res)=>{
 // GET /api/users/recommendations?limit=6
 const recommendations=asyncHandler(async(req,res)=>{
   const limit=Math.min(20,Math.max(1,parseInt(req.query.limit,10)||6));
-  const found=await User.find({_id:{$ne:req.user._id}});
+  const found=await User.find({_id:{$ne:req.user._id},...STUDENT_FILTER});
   const counts=await portfolioCounts(found.map((u)=>u._id));
   const users=found
     .map((u)=>withMatch(req.user,u,counts.get(String(u._id))||0))
@@ -66,7 +68,17 @@ const getUser=asyncHandler(async(req,res)=>{
   const user=await User.findById(req.params.id);
   if(!user) throw new ApiError(404,'User not found');
   const count=await PortfolioItem.countDocuments({user:user._id});
-  res.json({success:true,user:withMatch(req.user,user,count)});
+  const verifiedCompletions=await VerifiedCompletion.find({student:user._id})
+    .sort({completedAt:-1})
+    .populate('organisation','name avatarUrl role organisation')
+    .populate('challenge','title status category');
+  const {publicOrganisation}=require('../utils/organisation');
+  const completions=verifiedCompletions.map((r)=>{
+    const obj=r.toJSON();
+    if(obj.organisation) obj.organisation=publicOrganisation(obj.organisation);
+    return obj;
+  });
+  res.json({success:true,user:{...withMatch(req.user,user,count),verifiedCompletions:completions},verifiedCompletions:completions});
 });
 
 const updateProfile=asyncHandler(async(req,res)=>{

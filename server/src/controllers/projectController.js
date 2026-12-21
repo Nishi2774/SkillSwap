@@ -34,6 +34,8 @@ const listProjects = asyncHandler(async (req, res) => {
   if (status) filter.status = status;
   if (category) filter.category = category;
   if (mine) filter.$or = [{ owner: req.user._id }, { 'members.user': req.user._id }];
+  // Challenge workspaces are private team boards, not public projects.
+  else filter.challenge = null;
   if (search.trim()) {
     const rx = new RegExp(escapeRegex(search.trim()), 'i');
     filter.$and = [{ $or: [{ title: rx }, { description: rx }, { skillsNeeded: rx }, { rolesNeeded: rx }] }];
@@ -93,6 +95,7 @@ const updateProject = asyncHandler(async (req, res) => {
 // POST /api/projects/:id/apply { role, message }
 const applyToProject = asyncHandler(async (req, res) => {
   const project = await loadProject(req.params.id);
+  if (project.challenge) throw new ApiError(403, 'Apply through the challenge page instead');
   if (project.status !== 'open') throw new ApiError(409, 'This project is not accepting applications');
   if (project.isMember(req.user._id)) throw new ApiError(409, 'You are already on this team');
   if (project.members.length >= project.maxTeamSize) throw new ApiError(409, 'This team is already full');
