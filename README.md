@@ -327,25 +327,30 @@ open eligibility beyond the pilot college and onboard organisations across Pune.
 
 ## Architecture
 
+
+## Architecture
+
+```mermaid
+flowchart LR
+
+    subgraph CLIENT["React Client (Vite)"]
+        A["Pages · Components<br/><br/>Context:<br/>Auth · Socket · Toasts<br/><br/>services/api.js<br/>services/socket.js"]
+    end
+
+    subgraph SERVER["Express API + Socket.IO"]
+        B["Routes → Controllers<br/><br/>Services:<br/>Chat · Notifications · Mail<br/><br/>Middleware:<br/>Auth · Validation · Upload<br/>Rate Limiting · Error Handling"]
+    end
+
+    subgraph DATABASE["MongoDB"]
+        C[("Users · Requests · Chat<br/>Credits Ledger<br/>Mentorships · Sessions<br/>Projects · Portfolio<br/>Endorsements<br/>Communities · Events")]
+    end
+
+    A -->|"HTTPS / JSON<br/>Authorization: Bearer JWT"| B
+    B -->|"JSON Responses<br/>Real-time Events"| A
+    A <-->|"WebSocket"| B
+    B -->|"Mongoose ODM"| C
 ```
-┌──────────────────────────────┐   HTTPS/JSON + WebSocket   ┌───────────────────────────────┐
-│  React client (Vite)         │ ─────────────────────────▶ │  Express API + Socket.IO      │
-│  pages · components          │   Authorization: Bearer    │  routes → controllers         │
-│  context (auth, socket,      │        <JWT>               │  services (chat, notify, mail)│
-│  toasts) · services/api.js   │ ◀───────────────────────── │  middleware (auth, validate,  │
-│  services/socket.js          │   JSON + real-time events  │  upload, rate-limit, errors)  │
-└──────────────────────────────┘                            └───────────────┬───────────────┘
-                                                                            │ Mongoose ODM
-                                                                 ┌──────────▼───────────────┐
-                                                                 │  MongoDB                 │
-                                                                 │  users · requests · chat │
-                                                                 │  credits ledger ·        │
-                                                                 │  mentorships · sessions  │
-                                                                 │  projects · portfolio ·  │
-                                                                 │  endorsements ·          │
-                                                                 │  communities · events    │
-                                                                 └──────────────────────────┘
-```
+
 
 Key flows:
 
