@@ -42,10 +42,13 @@ export default function Challenges() {
     <main className="page">
       <div className="page-head">
         <div>
+          <p className="eyebrow">Opportunities · optional extension</p>
           <h1>Organisation challenges</h1>
           <p className="muted">
-            Real problems from verified small businesses, startups and NGOs.
-            Compensation and terms are stated up front on every challenge.
+            Real-world problems from verified small businesses, startups and NGOs — an
+            extension of the student exchange community, for teams ready to apply what
+            they have learned together. Compensation and terms are stated up front on
+            every challenge.
           </p>
         </div>
         <div className="row-gap wrap">

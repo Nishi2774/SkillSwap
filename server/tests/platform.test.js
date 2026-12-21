@@ -64,6 +64,9 @@ test('matching v2: availability, goals, experience and reasons are explainable',
   assert.equal(match.matchPercentage, 100);
   assert.equal(match.matchBreakdown.availability, 100);
   assert.equal(match.matchBreakdown.goals, 100);
+  assert.equal(match.isPerfectSwap, true);
+  assert.deepEqual(match.reciprocalSkills, { theyTeachYou: ['UI Design'], youTeachThem: ['React'] });
+  assert.match(match.matchReasons[0], /^Perfect swap: you teach React ↔ they teach UI Design$/);
   assert.ok(match.matchReasons.some((r) => r.includes('Teaches UI Design')));
   assert.ok(match.matchReasons.some((r) => r.includes('Both free Sat evenings')));
   assert.ok(match.matchReasons.some((r) => r.includes('Shared learning goal')));
@@ -71,6 +74,8 @@ test('matching v2: availability, goals, experience and reasons are explainable',
   // No skill overlap = no match, however compatible everything else is.
   const none = computeMatch(me, { ...other, skillsOffered: [{ name: 'Cooking' }], skillsWanted: [{ name: 'Dancing' }] });
   assert.equal(none.matchPercentage, 0);
+  assert.equal(none.isPerfectSwap, false);
+  assert.deepEqual(none.reciprocalSkills, { theyTeachYou: [], youTeachThem: [] });
 
   // Conflicting availability lowers the score.
   const busy = computeMatch(me, { ...other, availability: [{ day: 'Mon', slots: ['morning'] }] });
@@ -85,6 +90,9 @@ test('browse exposes match reasons and breakdown', async () => {
   assert.ok(designer.matchPercentage >= 90);
   assert.ok(designer.matchReasons.length >= 2);
   assert.equal(typeof designer.matchBreakdown.skillFit, 'number');
+  assert.equal(designer.isPerfectSwap, true); // A teaches React, B teaches UI Design
+  assert.deepEqual(designer.reciprocalSkills.theyTeachYou, ['UI Design']);
+  assert.deepEqual(designer.reciprocalSkills.youTeachThem, ['React']);
 });
 
 test('starter grant lands in the wallet with a ledger entry', async () => {
@@ -93,6 +101,13 @@ test('starter grant lands in the wallet with a ledger entry', async () => {
   assert.equal(res.body.wallet.balance, STARTER_GRANT);
   assert.equal(res.body.wallet.totalGranted, STARTER_GRANT);
   assert.equal(res.body.transactions[0].type, 'grant');
+  assert.deepEqual(res.body.rules, {
+    creditsPerHour: 1, welcomeGrant: STARTER_GRANT, autoConfirmHours: 72,
+    dailyEarnCap: 8, weeklyEarnCap: 30, pairDailyCap: 4, noCashValue: true,
+  });
+  assert.deepEqual(res.body.fairness, {
+    hoursTaught: 0, hoursLearned: 0, creditsEarned: 0, creditsSpent: 0,
+  });
 });
 
 test('mentorship lifecycle: request, duplicate blocked, mentor accepts', async () => {
@@ -120,7 +135,7 @@ test('mentorship lifecycle: request, duplicate blocked, mentor accepts', async (
   assert.equal(accepted.body.mentorship.status, 'active');
 });
 
-test('session completion transfers credits learner -> teacher exactly once', async () => {
+test('teacher completion awaits learner confirmation; confirm transfers credits exactly once', async () => {
   const proposed = await request(app).post('/api/sessions').set(auth(tokenB)).send({
     mentorship: mentorshipId, topic: 'React components and hooks',
     scheduledAt: future(), durationHours: 1.5, mode: 'online',
@@ -136,9 +151,29 @@ test('session completion transfers credits learner -> teacher exactly once', asy
     .set(auth(tokenA)).send({ status: 'confirmed' });
   assert.equal(confirmed.status, 200);
 
-  const completed = await request(app).patch(`/api/sessions/${sessionId}`)
+  // Teacher (A) marking complete does NOT move credits any more.
+  const marked = await request(app).patch(`/api/sessions/${sessionId}`)
     .set(auth(tokenA)).send({ status: 'completed', progressNotes: 'Built a counter app' });
+  assert.equal(marked.status, 200);
+  assert.equal(marked.body.session.status, 'awaiting_confirmation');
+  assert.equal(marked.body.session.creditsTransferred, false);
+  assert.ok(marked.body.session.confirmationRequestedAt);
+  assert.equal(marked.body.credits, undefined);
+  const walletBefore = await request(app).get('/api/credits/me').set(auth(tokenB));
+  assert.equal(walletBefore.body.wallet.balance, 2); // unchanged until confirm
+  const notifB = await request(app).get('/api/notifications').set(auth(tokenB));
+  assert.ok(notifB.body.notifications.some((n) => n.type === 'session_awaiting_confirmation'));
+
+  // The teacher cannot confirm their own session.
+  const teacherConfirm = await request(app).post(`/api/sessions/${sessionId}/confirm`)
+    .set(auth(tokenA));
+  assert.equal(teacherConfirm.status, 403);
+
+  // Learner (B) confirms: credits move exactly once.
+  const completed = await request(app).post(`/api/sessions/${sessionId}/confirm`)
+    .set(auth(tokenB));
   assert.equal(completed.status, 200);
+  assert.equal(completed.body.session.status, 'completed');
   assert.equal(completed.body.session.creditsTransferred, true);
   assert.equal(completed.body.credits.fromBalance, 0.5); // B: 2 - 1.5
   assert.equal(completed.body.credits.toBalance, 3.5); // A: 2 + 1.5
@@ -146,6 +181,9 @@ test('session completion transfers credits learner -> teacher exactly once', asy
   const again = await request(app).patch(`/api/sessions/${sessionId}`)
     .set(auth(tokenA)).send({ status: 'completed' });
   assert.equal(again.status, 409);
+  const reconfirm = await request(app).post(`/api/sessions/${sessionId}/confirm`)
+    .set(auth(tokenB));
+  assert.equal(reconfirm.status, 409);
 
   const walletB = await request(app).get('/api/credits/me').set(auth(tokenB));
   assert.equal(walletB.body.wallet.balance, 0.5);
@@ -160,19 +198,23 @@ test('session completion transfers credits learner -> teacher exactly once', asy
   assert.equal(list.body.mentorships[0].completedHours, 1.5);
 });
 
-test('insufficient credits block completion and leave the session confirmed', async () => {
+test('insufficient credits block learner confirmation and leave the session awaiting', async () => {
   const proposed = await request(app).post('/api/sessions').set(auth(tokenA)).send({
     mentorship: mentorshipId, topic: 'Advanced hooks deep dive',
     scheduledAt: future(2), durationHours: 2, mode: 'online',
   });
   const id = proposed.body.session._id;
   await request(app).patch(`/api/sessions/${id}`).set(auth(tokenB)).send({ status: 'confirmed' });
-  const completed = await request(app).patch(`/api/sessions/${id}`)
+  const marked = await request(app).patch(`/api/sessions/${id}`)
     .set(auth(tokenA)).send({ status: 'completed' });
+  assert.equal(marked.status, 200);
+  assert.equal(marked.body.session.status, 'awaiting_confirmation');
+  const completed = await request(app).post(`/api/sessions/${id}/confirm`)
+    .set(auth(tokenB));
   assert.equal(completed.status, 400);
   assert.match(completed.body.message, /Insufficient skill credits/);
 
-  const sessions = await request(app).get('/api/sessions?status=confirmed').set(auth(tokenA));
+  const sessions = await request(app).get('/api/sessions?status=awaiting_confirmation').set(auth(tokenA));
   assert.ok(sessions.body.sessions.some((s) => s._id === id));
   const walletB = await request(app).get('/api/credits/me').set(auth(tokenB));
   assert.equal(walletB.body.wallet.balance, 0.5); // unchanged, never negative

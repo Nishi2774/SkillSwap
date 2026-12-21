@@ -120,7 +120,7 @@ export default function Profile() {
         <SkillInput label="Skills I want to learn" skills={skillsWanted} onChange={setSkillsWanted} />
         <label>Learning goals (comma separated)
           <input value={learningGoals} onChange={(e) => setLearningGoals(e.target.value)}
-            placeholder="Build a portfolio, Get an internship" />
+            placeholder="Build a portfolio, learn UI design" />
           <span className="muted small">Used by intelligent matching to find students with shared goals.</span>
         </label>
         <label>Preferred session mode

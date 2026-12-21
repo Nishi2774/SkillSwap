@@ -20,7 +20,7 @@ describe('ProjectCard', () => {
       owner: { _id: 'u1', name: 'Demo Student', avatarUrl: '' },
     }} />);
     expect(screen.getByText('Website for a local bakery')).toBeInTheDocument();
-    expect(screen.getByText('in-progress')).toBeInTheDocument();
+    expect(screen.getByText('In progress')).toBeInTheDocument();
     expect(screen.getByText('React')).toBeInTheDocument();
     expect(screen.getByText(/Roles needed:/)).toBeInTheDocument();
     expect(screen.getByText(/2\/4 on team/)).toBeInTheDocument();
@@ -97,8 +97,10 @@ describe('StatsBar', () => {
       }),
     })));
     wrap(<StatsBar />);
-    expect(await screen.findByText('students')).toBeInTheDocument();
-    expect(screen.getByText('successful exchanges')).toBeInTheDocument();
+    expect(await screen.findByText('students exchanging')).toBeInTheDocument();
+    expect(screen.getByText('exchanges completed')).toBeInTheDocument();
+    expect(screen.getByText('sessions completed')).toBeInTheDocument();
+    expect(screen.getByText('projects built')).toBeInTheDocument();
     expect(screen.getByText('credits circulated')).toBeInTheDocument();
   });
 });

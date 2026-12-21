@@ -19,6 +19,7 @@ import Sessions from './pages/Sessions';
 import Communities from './pages/Communities';
 import CommunityDetail from './pages/CommunityDetail';
 import Wallet from './pages/Wallet';
+import Outcomes from './pages/Outcomes';
 import Challenges from './pages/Challenges';
 import ChallengeDetail from './pages/ChallengeDetail';
 import ChallengeWorkspace from './pages/ChallengeWorkspace';
@@ -52,6 +53,7 @@ export default function App() {
         <Route path="/communities" element={studentOnly(<Communities />)} />
         <Route path="/communities/:id" element={studentOnly(<CommunityDetail />)} />
         <Route path="/wallet" element={studentOnly(<Wallet />)} />
+        <Route path="/outcomes" element={studentOnly(<Outcomes />)} />
         <Route path="/challenges" element={<ProtectedRoute><Challenges /></ProtectedRoute>} />
         <Route path="/challenges/:id" element={<ProtectedRoute><ChallengeDetail /></ProtectedRoute>} />
         <Route path="/challenges/:id/workspace" element={<ProtectedRoute><ChallengeWorkspace /></ProtectedRoute>} />
@@ -61,7 +63,7 @@ export default function App() {
         <Route path="/admin" element={<ProtectedRoute roles={['admin']}><AdminDashboard /></ProtectedRoute>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-      <footer className="footer">SkillSwap — trade skills, not money. Built with the MERN stack by Nishi Agarwal.</footer>
+      <footer className="footer">SkillSwap — Learn something. Teach something. Build something. A student-powered skill exchange starting in Pune, built with the MERN stack by Nishi Agarwal.</footer>
     </>
   );
 }

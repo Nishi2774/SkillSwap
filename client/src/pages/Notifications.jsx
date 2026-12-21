@@ -55,7 +55,7 @@ export default function Notifications() {
         : items.length === 0 ? (
           <div className="card"><EmptyState icon="🎉" title="All caught up"
             message="Exchange requests, messages and reviews will appear here."
-            actionLabel="Explore students" actionTo="/browse" /></div>
+            actionLabel="Discover students" actionTo="/browse" /></div>
         ) : (
           <section className="card notification-list">
             {items.map((n) => (

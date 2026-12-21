@@ -11,8 +11,10 @@ import Skeleton from '../components/Skeleton';
 import ConfirmDialog from '../components/ConfirmDialog';
 import WalletSummary from '../components/WalletSummary';
 
-// Mentorships + scheduled learning sessions + progress goals.
-// Completing a session moves credits from learner to teacher (1 per hour).
+// Exchange sessions + mentorships + progress goals. Credits (1 per hour)
+// release to the teacher only when the learner confirms the session — a
+// teacher marking complete moves it to awaiting_confirmation, and a dispute
+// freezes the credits pending admin resolution.
 export default function Sessions() {
   const { user, refreshUser } = useAuth();
   const { toast } = useToast();
@@ -22,6 +24,9 @@ export default function Sessions() {
   const [sessionForm, setSessionForm] = useState({});
   const [goalDraft, setGoalDraft] = useState({});
   const [confirm, setConfirm] = useState(null);
+  const [dispute, setDispute] = useState(null); // session being disputed
+  const [disputeReason, setDisputeReason] = useState('');
+  const [disputeBusy, setDisputeBusy] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -68,8 +73,12 @@ export default function Sessions() {
     act(() => mentorshipsApi.updateGoals(mentorship._id, goals), 'Goal added');
   };
 
+  // Sessions needing action (awaiting confirmation / disputed) always show
+  // in Upcoming, whatever their scheduled date.
   const upcoming = (sessions || []).filter(
-    (s) => ['proposed', 'confirmed'].includes(s.status) && new Date(s.scheduledAt) >= new Date(Date.now() - 86400000)
+    (s) => ['awaiting_confirmation', 'disputed'].includes(s.status)
+      || (['proposed', 'confirmed'].includes(s.status)
+        && new Date(s.scheduledAt) >= new Date(Date.now() - 86400000))
   );
   const past = (sessions || []).filter((s) => !upcoming.includes(s));
   const shownSessions = tab === 'upcoming' ? upcoming : past;
@@ -95,6 +104,29 @@ export default function Sessions() {
         </>
       );
     }
+    if (session.status === 'awaiting_confirmation') {
+      const iTeach = String(session.teacher?._id || session.teacher) === String(user._id);
+      if (iTeach) {
+        return <span className="muted small">⏳ Waiting for learner confirmation</span>;
+      }
+      return (
+        <>
+          <button className="btn btn-primary btn-small"
+            onClick={() => act(() => sessionsApi.confirm(session._id),
+              'Session confirmed — credits released to your teacher')}>
+            Confirm & release credits
+          </button>
+          <button className="btn btn-ghost btn-small"
+            onClick={() => { setDispute(session); setDisputeReason(''); }}>
+            Dispute
+          </button>
+          <Link className="btn btn-ghost btn-small" to="/chat">Chat</Link>
+        </>
+      );
+    }
+    if (session.status === 'disputed') {
+      return <span className="muted small">🧊 Credits frozen — pending admin review</span>;
+    }
     if (session.status === 'confirmed') {
       return (
         <>
@@ -116,10 +148,10 @@ export default function Sessions() {
     <main className="page">
       <div className="page-head">
         <div>
-          <h1>Mentorship & sessions</h1>
-          <p className="muted">Request a mentor from Explore, schedule sessions, track goals — credits move when a session completes.</p>
+          <h1>Sessions & mentorships</h1>
+          <p className="muted">Teach and learn with other students, schedule sessions and track goals. Credits release to the teacher when the learner confirms the session happened.</p>
         </div>
-        <Link className="btn btn-primary" to="/browse">Find a mentor</Link>
+        <Link className="btn btn-primary" to="/browse">Find your swap</Link>
       </div>
 
       <WalletSummary balance={user.creditBalance} />
@@ -129,7 +161,7 @@ export default function Sessions() {
         : mentorships.length === 0 ? (
           <EmptyState icon="🧭" title="No mentorships yet"
             message="Find a student who teaches what you want to learn and request mentorship from their profile."
-            actionLabel="Explore students" actionTo="/browse" />
+            actionLabel="Discover students" actionTo="/browse" />
         ) : mentorships.map((m) => {
           const iAmMentor = String(m.mentor?._id || m.mentor) === String(user._id);
           const partner = iAmMentor ? m.mentee : m.mentor;
@@ -247,16 +279,55 @@ export default function Sessions() {
 
       <ConfirmDialog open={Boolean(confirm)} title="Complete this session?"
         message={confirm
-          ? `${confirm.durationHours} credit${confirm.durationHours === 1 ? '' : 's'} will move from the learner to the teacher. This cannot be undone.`
+          ? (String(confirm.teacher?._id || confirm.teacher) === String(user._id)
+            ? `This sends the session to your learner for confirmation. Your ${confirm.durationHours} credit${confirm.durationHours === 1 ? '' : 's'} stay pending until they confirm, or auto-confirm after the confirmation window.`
+            : `${confirm.durationHours} credit${confirm.durationHours === 1 ? '' : 's'} will move from you to your teacher. This cannot be undone.`)
           : ''}
-        confirmLabel="Complete & transfer credits"
+        confirmLabel={confirm && String(confirm.teacher?._id || confirm.teacher) === String(user._id)
+          ? 'Mark taught — request confirmation' : 'Complete & transfer credits'}
         onCancel={() => setConfirm(null)}
         onConfirm={() => {
           const session = confirm;
+          const iTeach = String(session.teacher?._id || session.teacher) === String(user._id);
           setConfirm(null);
           act(() => sessionsApi.updateStatus(session._id, 'completed'),
-            'Session complete — credits transferred');
+            iTeach ? 'Marked taught — waiting for learner confirmation'
+              : 'Session complete — credits transferred');
         }} />
+
+      {dispute && (
+        <div className="dialog-backdrop" onClick={() => !disputeBusy && setDispute(null)}>
+          <div className="dialog card" role="alertdialog" aria-modal="true"
+            aria-labelledby="dispute-title" onClick={(e) => e.stopPropagation()}>
+            <h3 id="dispute-title">Dispute this session?</h3>
+            <p className="muted">
+              Credits for “{dispute.topic}” will stay frozen while an admin reviews.
+              Tell us what happened — for example, the session did not take place or
+              was much shorter than agreed.
+            </p>
+            <label>Reason
+              <textarea rows={3} maxLength={500} required value={disputeReason}
+                onChange={(e) => setDisputeReason(e.target.value)}
+                placeholder="What went wrong?" />
+            </label>
+            <div className="row-gap dialog-actions">
+              <button className="btn btn-ghost" disabled={disputeBusy}
+                onClick={() => setDispute(null)}>Cancel</button>
+              <button className="btn btn-danger" disabled={disputeBusy || !disputeReason.trim()}
+                onClick={async () => {
+                  setDisputeBusy(true);
+                  const session = dispute;
+                  await act(() => sessionsApi.dispute(session._id, disputeReason.trim()),
+                    'Dispute raised — credits frozen pending admin review');
+                  setDisputeBusy(false);
+                  setDispute(null);
+                }}>
+                {disputeBusy ? 'Sending…' : 'Raise dispute'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

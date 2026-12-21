@@ -2,10 +2,12 @@ const mongoose = require('mongoose');
 
 const REASONS = ['fake-certificate', 'suspicious', 'payment-issue', 'misleading', 'other'];
 
-// A student report about an organisation or a challenge, triaged by admins.
+// A student report about an organisation, a challenge or a disputed
+// learning session (targetType 'session', created by the dispute flow),
+// triaged by admins.
 const reportSchema = new mongoose.Schema({
   reporter: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-  targetType: { type: String, enum: ['organisation', 'challenge'], required: true },
+  targetType: { type: String, enum: ['organisation', 'challenge', 'session'], required: true },
   targetId: { type: mongoose.Schema.Types.ObjectId, required: true },
   reason: { type: String, enum: REASONS, required: true },
   details: { type: String, trim: true, maxlength: 2000, default: '' },

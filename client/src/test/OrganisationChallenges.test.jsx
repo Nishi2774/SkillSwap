@@ -114,7 +114,7 @@ describe('Register account-type chooser', () => {
 
 describe('StatsBar organisation metrics', () => {
   afterEach(() => vi.restoreAllMocks());
-  test('shows challenges/organisations/verified completions when API provides them', async () => {
+  test('shows challenges/organisations/verified experience when API provides them, after student outcomes', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({
       ok: true,
       json: async () => ({
@@ -129,6 +129,6 @@ describe('StatsBar organisation metrics', () => {
     wrap(<StatsBar />);
     expect(await screen.findByText('organisation challenges')).toBeInTheDocument();
     expect(screen.getByText('organisations')).toBeInTheDocument();
-    expect(screen.getByText('verified completions')).toBeInTheDocument();
+    expect(screen.getByText('verified experience')).toBeInTheDocument();
   });
 });

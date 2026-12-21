@@ -588,7 +588,7 @@ module.exports = {
     },
     "/api/users": {
       "get": {
-        "summary": "Browse students: search, category, match %, pagination",
+        "summary": "Browse students: search, category, match % (incl. isPerfectSwap + reciprocalSkills), pagination; ?perfectSwap=true filters to Perfect Swaps, ?sort=perfectSwap lists them first",
         "responses": {
           "200": {
             "description": "Success"
@@ -637,7 +637,7 @@ module.exports = {
             "schema": {
               "type": "string"
             },
-            "description": "match|newest|rating"
+            "description": "match|perfectSwap (Perfect Swaps first, then match %)|newest|rating"
           },
           {
             "name": "page",
@@ -662,13 +662,25 @@ module.exports = {
               "type": "string"
             },
             "description": "0-100"
+          },
+          {
+            "name": "perfectSwap",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "description": "true = only Perfect Swaps (you teach them a wanted skill and they teach you one)"
           }
         ]
       }
     },
     "/api/users/recommendations": {
       "get": {
-        "summary": "Recommended partners by match percentage",
+        "summary": "Recommended partners: Perfect Swaps first, then match percentage (cards include isPerfectSwap + reciprocalSkills)",
         "responses": {
           "200": {
             "description": "Success"
@@ -706,6 +718,36 @@ module.exports = {
         ]
       }
     },
+      "/api/users/me/outcomes": {
+        "get": {
+          "summary": "My learning outcomes (student only; org/admin 403): {summary:{sessionsCompleted,hoursTaught,hoursLearned,exchangesCompleted,projectsJoined,projectsCompleted,portfolioItems,endorsementsReceived,verifiedRecords,creditsEarned,creditsSpent,creditsBalance,exchangeBalanceHours}, skillsLearning:[{skill,sessions,hours,goalsTotal,goalsDone}], skillsTeaching:[{skill,learners,hours,averageRating|null}], timeline:[{type:session_completed|exchange_completed|project_completed|endorsement|verified_challenge,title,description,date}] newest first, max 30}",
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "400": {
+              "description": "Validation / insufficient credits"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          }
+        }
+      },
     "/api/users/me": {
       "put": {
         "summary": "Update own profile, experience, social links, skills",
@@ -1432,7 +1474,7 @@ module.exports = {
     },
     "/api/credits/me": {
       "get": {
-        "summary": "Wallet: balance, earned/spent/granted totals, paginated credit ledger",
+        "summary": "Wallet: balance, earned/spent/granted totals, paginated ledger (counterparty name + explanatory note per entry), rules {creditsPerHour:1,welcomeGrant:2,autoConfirmHours,dailyEarnCap,weeklyEarnCap,pairDailyCap,noCashValue:true} and fairness {hoursTaught,hoursLearned,creditsEarned,creditsSpent}; runs the session auto-confirm sweep first",
         "security": [
           {
             "bearerAuth": []
@@ -1669,7 +1711,7 @@ module.exports = {
     },
     "/api/sessions": {
       "post": {
-        "summary": "Propose a learning session in an active mentorship (cost = durationHours credits on completion)",
+        "summary": "Propose a learning session in an active mentorship (cost = durationHours credits, released on learner-confirmed completion)",
         "security": [
           {
             "bearerAuth": []
@@ -1730,7 +1772,7 @@ module.exports = {
         }
       },
       "get": {
-        "summary": "List my sessions (?when=upcoming|past&status=)",
+        "summary": "List my sessions (?when=upcoming|past&status=proposed|confirmed|declined|cancelled|completed|no-show|awaiting_confirmation|disputed); runs the auto-confirm sweep (SESSION_AUTO_CONFIRM_HOURS, default 72) first",
         "security": [
           {
             "bearerAuth": []
@@ -1763,7 +1805,7 @@ module.exports = {
     },
     "/api/sessions/{id}": {
       "patch": {
-        "summary": "Confirm/decline/cancel/complete/no-show a session; completing transfers credits learner -> teacher",
+        "summary": "Confirm/decline/cancel/no-show a session, or complete it: teacher completing -> awaiting_confirmation (no credits move, learner notified); learner completing -> completed + credits transfer learner -> teacher. No-show/cancel never move credits.",
         "security": [
           {
             "bearerAuth": []
@@ -1810,7 +1852,15 @@ module.exports = {
                 "type": "object",
                 "properties": {
                   "status": {
-                    "type": "string"
+                    "type": "string",
+                    "enum": [
+                      "confirmed",
+                      "declined",
+                      "cancelled",
+                      "completed",
+                      "no-show"
+                    ],
+                    "description": "Resulting session status may be awaiting_confirmation (teacher completed) or completed (learner completed)"
                   },
                   "progressNotes": {
                     "type": "string"
@@ -1822,6 +1872,105 @@ module.exports = {
         }
       }
     },
+      "/api/sessions/{id}/confirm": {
+        "post": {
+          "summary": "Learner confirms a teacher-marked session (from awaiting_confirmation): completed + credits transfer exactly once; insufficient balance 400 / earn cap 429 leaves it awaiting_confirmation",
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "400": {
+              "description": "Validation / insufficient credits"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            },
+            "429": {
+              "description": "Earn cap reached; credits stay pending"
+            }
+          },
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "/api/sessions/{id}/dispute": {
+        "post": {
+          "summary": "Learner disputes a teacher-marked session (from awaiting_confirmation, reason required): status disputed, credits frozen, admins notified, Report (targetType session) opened",
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Success"
+            },
+            "400": {
+              "description": "Validation / insufficient credits"
+            },
+            "401": {
+              "description": "Unauthorised"
+            },
+            "403": {
+              "description": "Forbidden"
+            },
+            "404": {
+              "description": "Not found"
+            },
+            "409": {
+              "description": "Conflict"
+            }
+          },
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "description": "Why the session should not be paid (required)"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
     "/api/projects": {
       "post": {
         "summary": "Create a collaboration project",
@@ -4808,6 +4957,76 @@ module.exports = {
           }
         }
       },
+        "/api/admin/sessions": {
+          "get": {
+            "summary": "Admin session moderation queue (status=disputed by default)",
+            "security": [{ "bearerAuth": [] }],
+            "parameters": [{ "name": "status", "in": "query", "schema": { "type": "string", "enum": ["proposed","confirmed","awaiting_confirmation","disputed","declined","cancelled","completed","no-show"] } }],
+            "responses": { "200": { "description": "Success" }, "401": { "description": "Unauthorised" }, "403": { "description": "Forbidden" } }
+          }
+        },
+        "/api/admin/sessions/{id}/resolve": {
+          "post": {
+            "summary": "Admin resolves a disputed session: outcome release = completed + credits transfer to teacher; cancel = cancelled, no credits. Both parties notified, dispute report resolved.",
+            "security": [
+              {
+                "bearerAuth": []
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "Success"
+              },
+              "400": {
+                "description": "Validation / insufficient credits"
+              },
+              "401": {
+                "description": "Unauthorised"
+              },
+              "403": {
+                "description": "Forbidden"
+              },
+              "404": {
+                "description": "Not found"
+              },
+              "409": {
+                "description": "Conflict"
+              },
+              "429": {
+                "description": "Earn cap reached; session stays disputed"
+              }
+            },
+            "parameters": [
+              {
+                "name": "id",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ],
+            "requestBody": {
+              "required": true,
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "properties": {
+                      "outcome": {
+                        "type": "string",
+                        "enum": [
+                          "release",
+                          "cancel"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
       "/api/admin/metrics": {
         "get": {
           "summary": "Extended platform metrics (admin)",

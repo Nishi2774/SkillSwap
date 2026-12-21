@@ -29,6 +29,9 @@ export default function AdminDashboard() {
   const [reportStatus, setReportStatus] = useState('');
   const [challenges, setChallenges] = useState(null);
   const [notes, setNotes] = useState({}); // per-entity admin notes/reasons
+  const [disputed, setDisputed] = useState(null); // null=loading, []=none visible
+  const [disputeLookupFailed, setDisputeLookupFailed] = useState(false);
+  const [resolveId, setResolveId] = useState('');
   const [confirm, setConfirm] = useState(null);
   const [busy, setBusy] = useState(false);
 
@@ -51,6 +54,19 @@ export default function AdminDashboard() {
     if (c.status === 'fulfilled') setChallenges(listFrom(c.value, 'challenges', 'items'));
     else { toast(c.reason.message, 'error'); setChallenges([]); }
   }, [toast]);
+  // Disputed-session queue from GET /api/admin/sessions?status=disputed,
+  // with resolve-by-session-id kept as a fallback.
+  const loadDisputed = useCallback(async () => {
+    try {
+      const d = await adminApi.disputedSessions();
+      setDisputed(listFrom(d, 'sessions', 'items').filter((x) => x.status === 'disputed'));
+      setDisputeLookupFailed(false);
+    } catch {
+      setDisputed([]);
+      setDisputeLookupFailed(true);
+    }
+  }, []);
+  useEffect(() => { loadDisputed(); }, [loadDisputed]);
   useEffect(() => { loadOrgs(); }, [loadOrgs]);
   useEffect(() => { loadReports(); }, [loadReports]);
   useEffect(() => { loadRest(); }, [loadRest]);
@@ -97,6 +113,20 @@ export default function AdminDashboard() {
       });
     } else run();
   };
+  const resolveSession = (sessionId, outcome, label) => {
+    if (!sessionId) { toast('Enter a session id first', 'error'); return; }
+    setConfirm({
+      title: outcome === 'release' ? 'Release credits to the teacher?' : 'Cancel this session?',
+      message: outcome === 'release'
+        ? `The frozen credits for ${label || `session ${sessionId}`} will be released to the teacher and the session marked completed.`
+        : `Session ${label || sessionId} will be cancelled and no credits will move.`,
+      label: outcome === 'release' ? 'Release credits' : 'Cancel session',
+      danger: outcome === 'cancel',
+      action: () => act(() => adminApi.resolveSession(sessionId, outcome),
+        outcome === 'release' ? 'Credits released to teacher' : 'Session cancelled — no credits moved',
+        () => { loadDisputed(); setResolveId(''); }),
+    });
+  };
   const resolveReport = (report, status) => act(
     () => adminApi.updateReport(report._id, {
       status, adminNotes: notes[`report-${report._id}`]?.trim() || undefined,
@@ -115,7 +145,7 @@ export default function AdminDashboard() {
       <div className="page-head">
         <div>
           <h1>Admin dashboard</h1>
-          <p className="muted">Verify organisations, moderate challenges and resolve trust reports.</p>
+          <p className="muted">Resolve disputed exchange sessions, verify organisations, moderate challenges and resolve trust reports.</p>
         </div>
         <Link className="btn btn-ghost" to="/challenges">View challenges</Link>
       </div>
@@ -128,6 +158,71 @@ export default function AdminDashboard() {
                 <strong>{metrics[key]}</strong><span className="muted small">{label}</span>
               </article>
             ))}
+      </section>
+
+
+      <section className="card section-gap">
+        <h2>Disputed sessions queue</h2>
+        <p className="muted small">
+          When a learner disputes a session, its credits freeze. Release them to the
+          teacher if the session happened, or cancel the session if it did not.
+        </p>
+        {disputed === null ? <Skeleton rows={2} label="Loading disputed sessions…" />
+          : disputed.length === 0 ? (
+            <EmptyState icon="🧊" title="No disputed sessions visible"
+              message={disputeLookupFailed
+                ? 'The disputed-session list could not be loaded for admins. Resolve a dispute by session id below (from a report or notification).'
+                : 'No sessions are currently disputed. If a dispute was reported to you, resolve it by session id below.'} />
+          ) : disputed.map((session) => {
+            const reason = session.disputeReason || session.disputedReason || session.dispute?.reason;
+            return (
+              <article className="review-row admin-row" key={session._id}>
+                <div className="grow">
+                  <p className="row-gap align-center wrap">
+                    <strong>{session.topic || 'Learning session'}</strong>
+                    <StatusBadge status={session.status} />
+                    <span className="muted small">
+                      {session.teacher?.name || 'Teacher'} teaches {session.learner?.name || 'learner'}
+                      {' · '}{session.durationHours}h · {session.durationHours} credit{session.durationHours === 1 ? '' : 's'} frozen
+                      {session.scheduledAt ? ` · ${new Date(session.scheduledAt).toLocaleDateString('en-IN')}` : ''}
+                    </span>
+                  </p>
+                  {reason && <p className="small">Dispute reason: “{reason}”</p>}
+                  <p className="small muted">Session id: {session._id}</p>
+                  <div className="row-gap wrap">
+                    <button className="btn btn-primary btn-small" disabled={busy}
+                      onClick={() => resolveSession(session._id, 'release', `“${session.topic || session._id}”`)}>
+                      Release credits
+                    </button>
+                    <button className="btn btn-danger btn-small" disabled={busy}
+                      onClick={() => resolveSession(session._id, 'cancel', `“${session.topic || session._id}”`)}>
+                      Cancel session
+                    </button>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        <form
+          className="task-form"
+          onSubmit={(e) => e.preventDefault()}
+        >
+          <h4>Resolve by session id</h4>
+          <label>Session id (from a report or notification)
+            <input value={resolveId} onChange={(e) => setResolveId(e.target.value.trim())}
+              placeholder="e.g. 507f1f77bcf86cd799439011" />
+          </label>
+          <div className="row-gap wrap">
+            <button type="button" className="btn btn-primary btn-small" disabled={busy || !resolveId}
+              onClick={() => resolveSession(resolveId, 'release')}>
+              Release credits
+            </button>
+            <button type="button" className="btn btn-danger btn-small" disabled={busy || !resolveId}
+              onClick={() => resolveSession(resolveId, 'cancel')}>
+              Cancel session
+            </button>
+          </div>
+        </form>
       </section>
 
       <section className="card section-gap">

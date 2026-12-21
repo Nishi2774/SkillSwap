@@ -8,24 +8,39 @@ import { requestsApi } from '../services/api';
 import { useToast } from '../context/ToastContext';
 import { useSocket } from '../context/SocketContext';
 
-// Student card: avatar, match %, rating, verified swaps, skills, social links,
-// and an inline propose-a-swap form.
+const norm = (name) => String(name || '').trim().toLowerCase();
+
+// Student card: avatar, Perfect Swap badge, match %, rating, verified swaps,
+// clearly labelled Can teach / Wants to learn chips (complementary skills
+// highlighted), social links, and an inline propose-a-swap form.
 export default function UserCard({ student, currentUser }) {
   const { toast } = useToast();
   const { onlineIds } = useSocket();
+  const reciprocal = student.reciprocalSkills || {};
+  const theyTeachYou = reciprocal.theyTeachYou || [];
+  const youTeachThem = reciprocal.youTeachThem || [];
+  const isPerfectSwap = Boolean(student.isPerfectSwap)
+    || (theyTeachYou.length > 0 && youTeachThem.length > 0);
   const [open, setOpen] = useState(false);
-  const [offeredSkill, setOfferedSkill] = useState(currentUser?.skillsOffered?.[0]?.name || '');
-  const [wantedSkill, setWantedSkill] = useState(student.skillsOffered?.[0]?.name || '');
+  const [offeredSkill, setOfferedSkill] = useState(
+    youTeachThem[0] || currentUser?.skillsOffered?.[0]?.name || '');
+  const [wantedSkill, setWantedSkill] = useState(
+    theyTeachYou[0] || student.skillsOffered?.[0]?.name || '');
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
   const online = student.isOnline || onlineIds.has(String(student._id));
   const social = student.socialLinks || {};
 
+  // Complementary skills: what they teach that you want, and what they want
+  // that you teach. matchedSkills from the API counts for the teach side.
+  const teachMatched = new Set([...theyTeachYou, ...(student.matchedSkills || [])].map(norm));
+  const learnMatched = new Set(youTeachThem.map(norm));
+
   const submit = async (e) => {
     e.preventDefault();
     setSending(true);
     try {
-      await requestsApi.create({ to:student._id, offeredSkill, wantedSkill, message });
+      await requestsApi.create({ to: student._id, offeredSkill, wantedSkill, message });
       toast(`Exchange request sent to ${student.name}`);
       setOpen(false);
     } catch (err) { toast(err.message, 'error'); }
@@ -33,7 +48,7 @@ export default function UserCard({ student, currentUser }) {
   };
 
   return (
-    <article className="card user-card">
+    <article className={`card user-card${isPerfectSwap ? ' perfect-swap-card' : ''}`}>
       <div className="user-card-head">
         <Avatar user={student} size={60} showOnline online={online} />
         <div className="user-card-title">
@@ -48,6 +63,16 @@ export default function UserCard({ student, currentUser }) {
           </span>
         )}
       </div>
+      {isPerfectSwap && (
+        <div className="perfect-swap-banner">
+          <span className="perfect-swap-badge">⇄ Perfect Swap</span>
+          {(youTeachThem.length > 0 || theyTeachYou.length > 0) && (
+            <span className="perfect-swap-line">
+              You teach {youTeachThem.join(', ') || '—'} ↔ They teach {theyTeachYou.join(', ') || '—'}
+            </span>
+          )}
+        </div>
+      )}
       {student.bio && <p className="user-bio">{student.bio}</p>}
       {student.experience && <p className="muted small">Experience: {student.experience}</p>}
       <div className="meta-row">
@@ -64,7 +89,9 @@ export default function UserCard({ student, currentUser }) {
         <h4>Can teach</h4>
         <div className="skill-tags">
           {student.skillsOffered?.length
-            ? student.skillsOffered.map((s) => <SkillTag key={s.name} skill={s} tone="offer" />)
+            ? student.skillsOffered.map((s) => (
+              <SkillTag key={s.name} skill={s} tone="offer" matched={teachMatched.has(norm(s.name))} />
+            ))
             : <span className="muted small">No skills listed yet</span>}
         </div>
       </div>
@@ -72,7 +99,9 @@ export default function UserCard({ student, currentUser }) {
         <h4>Wants to learn</h4>
         <div className="skill-tags">
           {student.skillsWanted?.length
-            ? student.skillsWanted.map((s) => <SkillTag key={s.name} skill={s} tone="want" />)
+            ? student.skillsWanted.map((s) => (
+              <SkillTag key={s.name} skill={s} tone="want" matched={learnMatched.has(norm(s.name))} />
+            ))
             : <span className="muted small">Nothing listed yet</span>}
         </div>
       </div>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { requestsApi, usersApi, authApi } from '../services/api';
+import { requestsApi, usersApi, authApi, sessionsApi, creditsApi } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useSocket } from '../context/SocketContext';
@@ -14,6 +14,8 @@ import EmptyState from '../components/EmptyState';
 import Skeleton from '../components/Skeleton';
 import WalletSummary from '../components/WalletSummary';
 import StatsBar from '../components/StatsBar';
+import SessionCard from '../components/SessionCard';
+import { FairnessView } from './Wallet';
 
 export default function Dashboard() {
   const { user, refreshUser } = useAuth();
@@ -25,14 +27,28 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [reviewed, setReviewed] = useState({});
   const [confirm, setConfirm] = useState(null); // {id, status, title, message, label, danger}
+  const [sessions, setSessions] = useState([]);
+  const [walletData, setWalletData] = useState(null);
+  const [outcomes, setOutcomes] = useState(null);
 
+  // Exchange-first dashboard data. Each source is independent so one
+  // unavailable endpoint never blanks the whole dashboard.
   const load = useCallback(async () => {
     setLoading(true);
-    try {
-      const [r, rec] = await Promise.all([requestsApi.list(), usersApi.recommendations(3)]);
-      setRequests(r.requests); setRecommended(rec.users);
-    } catch (err) { toast(err.message, 'error'); }
-    finally { setLoading(false); }
+    const [r, rec, sess, wallet, out] = await Promise.allSettled([
+      requestsApi.list(), usersApi.recommendations(3), sessionsApi.list(),
+      creditsApi.wallet(1, 1), usersApi.outcomes(),
+    ]);
+    if (r.status === 'fulfilled') setRequests(r.value.requests || []);
+    else toast(r.reason.message, 'error');
+    if (rec.status === 'fulfilled') {
+      setRecommended([...(rec.value.users || [])]
+        .sort((a, b) => Number(Boolean(b.isPerfectSwap)) - Number(Boolean(a.isPerfectSwap))));
+    }
+    if (sess.status === 'fulfilled') setSessions(sess.value.sessions || []);
+    if (wallet.status === 'fulfilled') setWalletData(wallet.value);
+    if (out.status === 'fulfilled') setOutcomes(out.value.outcomes || out.value);
+    setLoading(false);
   }, [toast]);
   useEffect(() => { load(); }, [load]);
 
@@ -71,6 +87,13 @@ export default function Dashboard() {
     ['Skill credits', user.creditBalance ?? 0, '🪙'],
   ];
 
+  const perfectSwaps = recommended.filter((s) => s.isPerfectSwap);
+  const actionSessions = sessions.filter((s) => ['awaiting_confirmation', 'disputed'].includes(s.status));
+  const upcomingSessions = [...actionSessions, ...sessions.filter(
+    (s) => ['proposed', 'confirmed'].includes(s.status)
+      && new Date(s.scheduledAt) >= new Date(Date.now() - 86400000))].slice(0, 3);
+  const summary = outcomes?.summary || {};
+
   return (
     <main className="page">
       <div className="page-head">
@@ -81,7 +104,7 @@ export default function Dashboard() {
             <p className="muted">{user.college || 'SkillSwap student'} · Profile {user.profileCompletion ?? 0}% complete</p>
           </div>
         </div>
-        <Link className="btn btn-primary" to="/browse">Find a swap partner</Link>
+        <Link className="btn btn-primary" to="/browse">Find your swap</Link>
       </div>
 
       {!user.isEmailVerified && (
@@ -91,39 +114,71 @@ export default function Dashboard() {
         </div>
       )}
 
-      <section className="stats-grid" aria-label="Your SkillSwap statistics">
-        {stats.map(([label, value, icon]) => (
-          <article className="card stat-card" key={label}>
-            <span className="stat-icon" aria-hidden="true">{icon}</span>
-            <strong>{value}</strong><span className="muted small">{label}</span>
-          </article>
-        ))}
-        <article className="card stat-card">
-          <span className="stat-icon" aria-hidden="true">⭐</span>
-          <StarRating value={user.averageRating || 0} count={user.ratingCount || 0} />
-          <span className="muted small">Your rating</span>
-        </article>
-      </section>
-
-      <section className="card progress-card">
-        <div className="row-between">
-          <strong>Profile completion</strong><span>{user.profileCompletion ?? 0}%</span>
-        </div>
-        <div className="progress"><span style={{ width:`${user.profileCompletion ?? 0}%` }} /></div>
-        <p className="muted small">Add a photo, experience and social links on your <Link to="/profile">profile page</Link> to reach 100%.</p>
-      </section>
-
-      <WalletSummary balance={user.creditBalance} />
-      <StatsBar compact />
-
-      {recommended.length > 0 && (
-        <section className="recommended">
-          <h2>⭐ Recommended partners</h2>
+      <section className="recommended" aria-labelledby="perfect-swaps-heading">
+        <h2 id="perfect-swaps-heading">
+          ⇄ Perfect Swaps & recommended partners
+          {perfectSwaps.length > 0 && (
+            <span className="perfect-swap-badge inline-badge">
+              {perfectSwaps.length} Perfect Swap{perfectSwaps.length === 1 ? '' : 's'} — you teach each other
+            </span>
+          )}
+        </h2>
+        {recommended.length > 0 ? (
           <div className="card-grid">
             {recommended.map((s) => <UserCard key={s._id} student={s} currentUser={user} />)}
           </div>
-        </section>
-      )}
+        ) : (
+          <div className="card">
+            <EmptyState icon="⇄" title="No recommendations yet"
+              message="Add what you can teach and want to learn on your profile, then discover complementary students."
+              actionLabel="Discover students" actionTo="/browse" />
+          </div>
+        )}
+      </section>
+
+      <section aria-labelledby="upcoming-heading">
+        <div className="row-between wrap">
+          <h2 id="upcoming-heading">Upcoming sessions</h2>
+          <Link className="btn btn-ghost btn-small" to="/sessions">All sessions</Link>
+        </div>
+        {upcomingSessions.length > 0 ? (
+          <div className="card-grid">
+            {upcomingSessions.map((session) => (
+              <SessionCard key={session._id} session={session} currentUserId={user._id}>
+                <Link className="btn btn-primary btn-small" to="/sessions">
+                  {session.status === 'awaiting_confirmation' ? 'Confirm or dispute' : 'Open session'}
+                </Link>
+              </SessionCard>
+            ))}
+          </div>
+        ) : (
+          <div className="card">
+            <EmptyState icon="📅" title="No upcoming sessions"
+              message="Propose a swap, accept a mentorship, and schedule your first teaching or learning session."
+              actionLabel="Discover students" actionTo="/browse" />
+          </div>
+        )}
+      </section>
+
+      <WalletSummary wallet={walletData?.wallet} balance={user.creditBalance} />
+      {walletData && <FairnessView fairness={walletData.fairness} wallet={walletData.wallet} />}
+
+      <section className="card section-gap" aria-labelledby="outcomes-heading">
+        <div className="row-between wrap">
+          <h2 id="outcomes-heading">My outcomes</h2>
+          <Link className="btn btn-ghost btn-small" to="/outcomes">View My Outcomes</Link>
+        </div>
+        <div className="meta-row">
+          <span>{summary.sessionsCompleted ?? 0} sessions completed</span>
+          <span>{summary.hoursTaught ?? 0}h taught</span>
+          <span>{summary.hoursLearned ?? 0}h learned</span>
+          <span>{summary.projectsCompleted ?? 0} projects built</span>
+          <span>{summary.verifiedRecords ?? user.completedExchangesCount ?? 0} verified records</span>
+        </div>
+        <p className="muted small">
+          Verified experience grows from exchanges first — then projects, then real-world challenges.
+        </p>
+      </section>
 
       <section className="card">
         <div className="tabs" role="tablist">
@@ -135,8 +190,8 @@ export default function Dashboard() {
         {loading ? <Skeleton rows={3} label="Loading requests…" />
           : shown.length === 0 ? (
             <EmptyState icon={tab === 'sent' ? '✉️' : '📥'} title={`No ${tab} requests yet`}
-              message={tab === 'sent' ? 'Explore students and propose your first swap — it takes a minute.' : 'When a student proposes a swap with you, it will appear here.'}
-              actionLabel="Explore students" actionTo="/browse" />
+              message={tab === 'sent' ? 'Discover students and propose your first swap — it takes a minute.' : 'When a student proposes a swap with you, it will appear here.'}
+              actionLabel="Discover students" actionTo="/browse" />
           ) : shown.map((r) => {
             const other = mine(r) ? r.to : r.from;
             return (
@@ -178,6 +233,44 @@ export default function Dashboard() {
             );
           })}
       </section>
+      <section className="stats-grid" aria-label="Your SkillSwap statistics">
+        {stats.map(([label, value, icon]) => (
+          <article className="card stat-card" key={label}>
+            <span className="stat-icon" aria-hidden="true">{icon}</span>
+            <strong>{value}</strong><span className="muted small">{label}</span>
+          </article>
+        ))}
+        <article className="card stat-card">
+          <span className="stat-icon" aria-hidden="true">⭐</span>
+          <StarRating value={user.averageRating || 0} count={user.ratingCount || 0} />
+          <span className="muted small">Your rating</span>
+        </article>
+      </section>
+
+      <section className="card progress-card">
+        <div className="row-between">
+          <strong>Profile completion</strong><span>{user.profileCompletion ?? 0}%</span>
+        </div>
+        <div className="progress"><span style={{ width:`${user.profileCompletion ?? 0}%` }} /></div>
+        <p className="muted small">Add a photo, experience and social links on your <Link to="/profile">profile page</Link> to reach 100%.</p>
+      </section>
+
+
+      <section className="card section-gap org-extension" aria-labelledby="opportunities-heading">
+        <p className="eyebrow">Opportunities · optional extension</p>
+        <h2 id="opportunities-heading">Real-world challenges from organisations</h2>
+        <p className="muted">
+          Once you are exchanging and building with other students, verified businesses,
+          startups and NGOs post challenges for student teams here.
+        </p>
+        <div className="row-gap">
+          <Link className="btn btn-ghost btn-small" to="/challenges">Browse challenges</Link>
+          <Link className="btn btn-ghost btn-small" to="/organisations">Organisations</Link>
+          <Link className="btn btn-ghost btn-small" to="/my-applications">My applications</Link>
+        </div>
+      </section>
+      <StatsBar compact />
+
       <ConfirmDialog open={Boolean(confirm)} title={confirm?.title} message={confirm?.message}
         confirmLabel={confirm?.label} danger={confirm?.danger}
         onCancel={() => setConfirm(null)}

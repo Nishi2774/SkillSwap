@@ -1,6 +1,7 @@
 const express = require('express');
 const { body, query } = require('express-validator');
 const c = require('../controllers/adminController');
+const sessions = require('../controllers/sessionController');
 const { protect, requireRole } = require('../middleware/auth');
 const validate = require('../middleware/validate');
 
@@ -31,5 +32,12 @@ router.patch('/reports/:id', [
     .withMessage('status must be resolved or dismissed'),
   body('adminNotes').optional().isString().trim().isLength({ max: 2000 }),
 ], validate, c.updateReport);
+router.get('/sessions', [
+  query('status').optional().isIn(['proposed', 'confirmed', 'awaiting_confirmation', 'disputed', 'declined', 'cancelled', 'completed', 'no-show']),
+], validate, sessions.listAdminSessions);
+router.post('/sessions/:id/resolve', [
+  body('outcome').isIn(['release', 'cancel'])
+    .withMessage("outcome must be 'release' or 'cancel'"),
+], validate, sessions.resolveDisputedSession);
 router.get('/metrics', c.metrics);
 module.exports = router;

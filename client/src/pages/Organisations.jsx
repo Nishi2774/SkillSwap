@@ -29,9 +29,9 @@ export default function Organisations() {
       <div className="page-head">
         <div>
           <h1>Organisations</h1>
-          <p className="muted">Small businesses, startups and NGOs posting challenges for student teams.</p>
+          <p className="muted">Verified small businesses, startups and NGOs in the optional Opportunities extension, posting real-world challenges for student teams.</p>
         </div>
-        <Link className="btn btn-primary" to="/challenges">Browse challenges</Link>
+        <Link className="btn btn-ghost" to="/challenges">Browse challenges</Link>
       </div>
       <section className="card filter-bar" aria-label="Search and filters">
         <label>Search

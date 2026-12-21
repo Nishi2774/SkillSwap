@@ -400,3 +400,71 @@ img{max-width:100%}
   .terms-panel .btn{width:100%}
   .dialog{max-height:92vh;overflow-y:auto}
 }
+
+/* --- Vision alignment: student exchange first --- */
+.section-heading{margin:1.6rem 0 .8rem}
+.pillars-grid{grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
+.pillar-card{display:flex;flex-direction:column;gap:.45rem;align-items:flex-start}
+.pillar-card:first-child{border:2px solid var(--brand);background:#f2faf8}
+.pillar-label{align-self:flex-start}
+.journey-steps{list-style:none;margin:.6rem 0 1rem;padding:0;display:flex;flex-direction:column;gap:.9rem}
+.journey-steps li{display:flex;gap:.9rem;align-items:flex-start}
+.journey-steps p{margin:.15rem 0 0}
+.journey-number{flex:none;width:32px;height:32px;border-radius:50%;background:var(--brand);
+  color:#fff;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+.org-extension{background:#fbfcfd;border-style:dashed}
+.org-extension h2{margin-top:.2rem}
+/* Nav: Opportunities is secondary */
+.nav-dropdown{position:relative}
+.nav-dropdown-btn{background:none;border:0;font:inherit;font-weight:600;color:var(--muted);
+  cursor:pointer;padding:.3rem .2rem;min-height:38px}
+.nav-dropdown-btn:hover{color:var(--brand)}
+.nav-dropdown-menu{position:absolute;right:0;top:calc(100% + 8px);min-width:210px;background:#fff;
+  border:1px solid var(--border);border-radius:12px;box-shadow:0 14px 36px rgba(23,35,59,.16);
+  padding:.45rem;display:flex;flex-direction:column;z-index:70}
+.nav-dropdown-menu a{padding:.55rem .7rem;border-radius:8px;color:var(--ink)}
+.nav-dropdown-menu a:hover{background:var(--brand-soft);text-decoration:none}
+.nav-dropdown-menu a.active{color:var(--brand)}
+/* Perfect Swap */
+.perfect-swap-card{border:2px solid var(--accent)}
+.perfect-swap-banner{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;
+  background:var(--accent-soft);border:1px solid #f3d27a;border-radius:10px;padding:.55rem .75rem}
+.perfect-swap-badge{background:var(--accent);color:#3a2a00;font-weight:800;font-size:.8rem;
+  border-radius:999px;padding:.28rem .7rem;white-space:nowrap}
+.perfect-swap-badge.inline-badge{margin-left:.7rem;vertical-align:middle}
+.perfect-swap-line{font-weight:700;font-size:.9rem}
+.skill-tag.matched{background:var(--brand);color:#fff;border:1px solid var(--brand-dark)}
+.skill-tag.want.matched{background:#92400e;color:#fff;border:1px solid #78350f}
+.chip-toggle{display:inline-flex;align-items:center;gap:.45rem}
+.chip-toggle input{width:auto;margin:0}
+.chip-toggle.active{background:var(--accent);border-color:var(--accent);color:#3a2a00}
+/* Sessions: confirmation / dispute states */
+.badge-awaiting_confirmation{background:var(--accent-soft);color:#92400e}
+.badge-disputed{background:var(--danger-soft);color:var(--danger)}
+.session-state-note{background:var(--accent-soft);border:1px solid #f3d27a;color:#7c4a03;
+  border-radius:9px;padding:.6rem .8rem;font-size:.9rem;margin:0}
+.session-state-note.disputed{background:var(--danger-soft);border-color:#f5c6c0;color:#7a271a}
+/* Wallet rules + fairness */
+.credit-rules{margin-bottom:1.1rem}
+.rules-list{margin:.4rem 0;padding-left:1.2rem;display:flex;flex-direction:column;gap:.55rem}
+.fairness{margin-bottom:1.1rem}
+.fairness-row{display:grid;grid-template-columns:120px 1fr 52px;align-items:center;gap:.8rem;margin:.45rem 0}
+.fairness-label{font-weight:700;font-size:.92rem}
+.fairness-bar{margin:0}
+.fairness-nudge{background:var(--brand-soft);border:1px solid #bfe3da;border-radius:9px;
+  padding:.7rem .9rem;font-weight:600}
+/* Outcomes timeline */
+.timeline{list-style:none;margin:.6rem 0 1rem;padding:0;display:flex;flex-direction:column;gap:.9rem}
+.timeline-item{display:flex;gap:.85rem;align-items:flex-start}
+.timeline-item p{margin:.1rem 0}
+.timeline-dot{flex:none;width:28px;height:28px;border-radius:50%;background:var(--success-soft);
+  color:var(--success);border:1px solid #a6e8c5;font-weight:800;
+  display:inline-flex;align-items:center;justify-content:center}
+@media (max-width:768px){
+  .nav-dropdown{width:100%}
+  .nav-dropdown-btn{width:100%;text-align:left;min-height:var(--tap);padding:.5rem .6rem}
+  .nav-dropdown-menu{position:static;box-shadow:none;border:0;border-left:3px solid var(--border);
+    border-radius:0;margin:.1rem 0 .3rem .6rem;padding:.2rem 0 .2rem .5rem;min-width:0}
+  .fairness-row{grid-template-columns:104px 1fr 44px;gap:.55rem}
+  .perfect-swap-badge.inline-badge{display:inline-block;margin:.4rem 0 0}
+}

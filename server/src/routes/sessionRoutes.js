@@ -17,10 +17,19 @@ router.post('/', [
 ], validate, c.createSession);
 router.get('/', [
   query('when').optional().isIn(['upcoming', 'past']),
-  query('status').optional().isIn(['proposed', 'confirmed', 'declined', 'cancelled', 'completed', 'no-show']),
+  query('status').optional().isIn(['proposed', 'confirmed', 'declined', 'cancelled', 'completed', 'no-show', 'awaiting_confirmation', 'disputed']),
 ], validate, c.listSessions);
 router.patch('/:id', [
   body('status').isIn(['confirmed', 'declined', 'cancelled', 'completed', 'no-show']).withMessage('Invalid status'),
   body('progressNotes').optional().isString().trim().isLength({ max: 1000 }),
 ], validate, c.updateSession);
+
+// Learner confirmation / dispute of a teacher-marked session (credits move
+// only on confirm; dispute freezes them for admin resolution).
+router.post('/:id/confirm', c.confirmSession);
+router.post('/:id/dispute', [
+  body('reason').optional().isString().trim().isLength({ min: 1, max: 1000 })
+    .withMessage('A dispute reason is required'),
+  body('disputeReason').optional().isString().trim().isLength({ min: 1, max: 1000 }),
+], validate, c.disputeSession);
 module.exports = router;

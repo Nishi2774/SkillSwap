@@ -20,6 +20,85 @@ const ApiError = require('../utils/ApiError');
 
 const STARTER_GRANT = 2;
 
+// Fair, transparent credit rules (surfaced verbatim by GET /api/credits/me).
+// Credits have NO cash value: 1 hour taught = 1 credit, spent 1-per-hour on
+// learning. Anti-abuse earn caps are env-tunable and enforced when session
+// credits are released (learner confirm / auto-confirm / admin release):
+//   SESSION_AUTO_CONFIRM_HOURS  teacher-marked sessions auto-confirm after
+//                               this window if the learner neither confirms
+//                               nor disputes (default 72).
+//   CREDIT_DAILY_EARN_CAP       max session credits earned per rolling 24h
+//                               (default 8).
+//   CREDIT_WEEKLY_EARN_CAP      max session credits earned per rolling 7
+//                               days (default 30).
+//   CREDIT_PAIR_DAILY_CAP       max session credits earned from the same
+//                               learner per rolling 24h (default 4) — stops
+//                               two accounts farming each other.
+// Caps count session-linked 'earn' ledger entries only; organisation-funded
+// challenge payouts are verified work, not peer farming, and are exempt.
+const envNumber = (name, fallback) => {
+  const value = Number(process.env[name]);
+  return Number.isFinite(value) && value > 0 ? value : fallback;
+};
+const getCreditRules = () => ({
+  creditsPerHour: 1,
+  welcomeGrant: STARTER_GRANT,
+  autoConfirmHours: envNumber('SESSION_AUTO_CONFIRM_HOURS', 72),
+  dailyEarnCap: envNumber('CREDIT_DAILY_EARN_CAP', 8),
+  weeklyEarnCap: envNumber('CREDIT_WEEKLY_EARN_CAP', 30),
+  pairDailyCap: envNumber('CREDIT_PAIR_DAILY_CAP', 4),
+  noCashValue: true,
+});
+
+// Throws 429 (no state changed by the caller yet) if releasing `amount`
+// session credits to `teacher` from `learner` would breach an earn cap.
+const assertEarnCaps = async ({ teacher, learner, amount, now = new Date() }) => {
+  const rules = getCreditRules();
+  const dayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+  const [totals] = await CreditTransaction.aggregate([
+    {
+      $match: {
+        user: new mongoose.Types.ObjectId(String(teacher)),
+        type: 'earn',
+        session: { $ne: null },
+        createdAt: { $gte: weekAgo },
+      },
+    },
+    {
+      $group: {
+        _id: null,
+        weekly: { $sum: '$amount' },
+        daily: { $sum: { $cond: [{ $gte: ['$createdAt', dayAgo] }, '$amount', 0] } },
+        pairDaily: {
+          $sum: {
+            $cond: [
+              {
+                $and: [
+                  { $gte: ['$createdAt', dayAgo] },
+                  { $eq: ['$counterparty', new mongoose.Types.ObjectId(String(learner))] },
+                ],
+              },
+              '$amount', 0,
+            ],
+          },
+        },
+      },
+    },
+  ]);
+  const earned = { daily: 0, weekly: 0, pairDaily: 0, ...(totals || {}) };
+  const blocked = (label, cap) => new ApiError(
+    429,
+    `${label} earn cap reached (${cap} credits): these credits stay pending `
+    + 'and can be released once the cap window moves on. Credits are for '
+    + 'real teaching — teach other students or try again later.'
+  );
+  if (earned.pairDaily + amount > rules.pairDailyCap) throw blocked('Same-pair daily', rules.pairDailyCap);
+  if (earned.daily + amount > rules.dailyEarnCap) throw blocked('Daily', rules.dailyEarnCap);
+  if (earned.weekly + amount > rules.weeklyEarnCap) throw blocked('Weekly', rules.weeklyEarnCap);
+  return earned;
+};
+
 const supportsTransactions = (hello) => Boolean(hello && (hello.setName || hello.msg === 'isdbgrid'));
 
 let transactionSupportCache = null;
@@ -154,6 +233,6 @@ const transferCredits = async ({ from, to, amount, session = null, exchangeReque
 };
 
 module.exports = {
-  STARTER_GRANT, grantStarterCredits, transferCredits,
+  STARTER_GRANT, grantStarterCredits, transferCredits, getCreditRules, assertEarnCaps,
   supportsTransactions, detectTransactionSupport, resetTransactionSupportCache,
 };

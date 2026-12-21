@@ -38,7 +38,7 @@ export default function MyApplications() {
       <div className="page-head">
         <div>
           <h1>My applications</h1>
-          <p className="muted">Track organisation challenge applications and next steps.</p>
+          <p className="muted">Track applications to organisation challenges (the optional Opportunities extension) and next steps.</p>
         </div>
         <Link className="btn btn-primary" to="/challenges">Browse challenges</Link>
       </div>

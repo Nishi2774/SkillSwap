@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth, homeForRole } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { ORG_TYPES } from '../services/api';
@@ -9,7 +9,9 @@ export default function Register() {
   const { register } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
-  const [accountType, setAccountType] = useState('student');
+  const [searchParams] = useSearchParams();
+  const [accountType, setAccountType] = useState(
+    searchParams.get('type') === 'organisation' ? 'organisation' : 'student');
   const [form, setForm] = useState({ name:'', email:'', password:'', college:'' });
   const [org, setOrg] = useState({
     name:'', type:'small-business', description:'', website:'', city:'Pune', area:'',
@@ -54,7 +56,7 @@ export default function Register() {
           <h2>Join SkillSwap</h2>
           {isOrg ? (
             <>
-              <p>Post real challenges for student teams — with compensation and terms stated up front.</p>
+              <p>Join as an optional extension of the student community: post real-world challenges for student teams, with compensation and terms stated up front.</p>
               <ul>
                 <li>1. Create your organisation profile</li>
                 <li>2. Get verified by SkillSwap admins</li>
@@ -63,7 +65,7 @@ export default function Register() {
             </>
           ) : (
             <>
-              <p>Tell us what you can teach and what you want to learn — matching does the rest.</p>
+              <p>Learn something. Teach something. Build something. Tell us what you can teach and what you want to learn — matching finds your swap.</p>
               <ul>
                 <li>1. Create your profile</li>
                 <li>2. Get matched by skill fit</li>
@@ -82,13 +84,13 @@ export default function Register() {
                 <input type="radio" name="accountType" value="student"
                   checked={!isOrg} onChange={() => setAccountType('student')} />
                 <strong>🎓 Student</strong>
-                <span className="muted small">Swap skills, join projects and apply to organisation challenges.</span>
+                <span className="muted small">Exchange skills with other students, build projects together, and grow verified experience.</span>
               </label>
               <label className={`account-type-card ${isOrg ? 'selected' : ''}`}>
                 <input type="radio" name="accountType" value="organisation"
                   checked={isOrg} onChange={() => setAccountType('organisation')} />
                 <strong>🏢 Organisation</strong>
-                <span className="muted small">Small business, startup or NGO posting challenges for student teams.</span>
+                <span className="muted small">Small business, startup or NGO joining the optional Opportunities extension.</span>
               </label>
             </div>
           </fieldset>

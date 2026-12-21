@@ -104,7 +104,7 @@ export default function Chat() {
       {partners.length === 0 ? (
         <div className="card"><EmptyState icon="💬" title="No chat partners yet"
           message="Propose a swap and, once it is accepted, you can chat here in real time."
-          actionLabel="Explore students" actionTo="/browse" /></div>
+          actionLabel="Discover students" actionTo="/browse" /></div>
       ) : (
         <div className={`chat-layout card show-${mobileView}`}>
           <aside className="chat-list" aria-label="Conversations">

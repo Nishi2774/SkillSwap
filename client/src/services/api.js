@@ -37,13 +37,15 @@ export const authApi = {
   resetPassword: (token, password) => api('/auth/reset-password', { method:'POST', body:{token,password}, auth:false }),
 };
 export const usersApi = {
-  browse: ({ search='', category='', page=1, limit=9, sort='match', minMatch=0 } = {}) => {
+  browse: ({ search='', category='', page=1, limit=9, sort='match', minMatch=0, perfectSwap=false } = {}) => {
     const params = new URLSearchParams({ page, limit, sort });
     if (search) params.set('search', search);
     if (category) params.set('category', category);
     if (minMatch) params.set('minMatch', minMatch);
+    if (perfectSwap) params.set('perfectSwap', 'true');
     return api(`/users?${params.toString()}`);
   },
+  outcomes: () => api('/users/me/outcomes'),
   recommendations: (limit=6) => api(`/users/recommendations?limit=${limit}`),
   get: (id) => api(`/users/${id}`),
   updateProfile: (payload) => api('/users/me', { method:'PUT', body:payload }),
@@ -89,7 +91,12 @@ export const mentorshipsApi = {
 export const sessionsApi = {
   create: (payload) => api('/sessions', { method:'POST', body:payload }),
   list: (when) => api(`/sessions${when ? `?when=${when}` : ''}`),
+  listByStatus: (status) => api(`/sessions?status=${encodeURIComponent(status)}`),
   updateStatus: (id, status, progressNotes) => api(`/sessions/${id}`, { method:'PATCH', body:{status, progressNotes} }),
+  // Learner confirms a taught session -> credits release to the teacher.
+  confirm: (id) => api(`/sessions/${id}/confirm`, { method:'POST' }),
+  // Learner disputes -> credits stay frozen pending admin resolution.
+  dispute: (id, reason) => api(`/sessions/${id}/dispute`, { method:'POST', body:{ reason } }),
 };
 export const projectsApi = {
   create: (payload) => api('/projects', { method:'POST', body:payload }),
@@ -200,6 +207,8 @@ export const adminApi = {
   reports: (status = '') => api(`/admin/reports${qs({ status })}`),
   updateReport: (id, payload) => api(`/admin/reports/${id}`, { method: 'PATCH', body: payload }),
   metrics: () => api('/admin/metrics'),
+  disputedSessions: () => api('/admin/sessions?status=disputed'),
+  resolveSession: (id, outcome) => api(`/admin/sessions/${id}/resolve`, { method:'POST', body:{ outcome } }),
 };
 export const ORG_TYPES = [
   ['small-business', 'Small business'],

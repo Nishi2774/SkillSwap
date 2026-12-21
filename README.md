@@ -1,24 +1,50 @@
-# SkillSwap — Trade Skills, Not Money
+# SkillSwap — Learn something. Teach something. Build something.
 
-**SkillSwap** is a peer skill-exchange platform for students, built with the MERN stack
-(MongoDB, Express.js, React.js, Node.js) plus Socket.IO for real-time features. Six
-features work together to make it more than a messaging app:
+**SkillSwap** is a **student-powered skill exchange and practical learning community**,
+starting **student-to-student in Pune**. Students discover peers whose skills
+complement theirs, exchange knowledge using skill credits, build projects together,
+and turn that into verified experience. It is built with the MERN stack (MongoDB,
+Express.js, React.js, Node.js) plus Socket.IO for real-time features.
 
-1. **Intelligent skill matching** — skills, availability, experience and learning goals,
-   with explainable reasons for every match.
-2. **Skill credit system** — teach for an hour, earn 1 credit; spend credits to learn.
-   Fair even when students have completely different skills.
-3. **Real project collaboration** — form a team, split responsibilities into tasks,
-   build something real together.
-4. **Proof of skills** — portfolio work endorsed by verified collaborators.
-5. **Mentorship & sessions** — request a mentor, schedule sessions, track goals.
-6. **Campus communities** — verified clubs/colleges organising skill-sharing events.
+> **The principle:** students exchanging with each other comes first — always.
+> SkillSwap is **never a job portal or freelance marketplace**. Organisations are a
+> later, optional extension of a working student community, not the product's centre.
 
-No money changes hands between students — they trade knowledge, time credits and real
-work. On top of the student platform sits an **organisation challenge layer**: small
-businesses, startups and NGOs post real-world challenges, students apply and form
-teams, and completed work becomes verified portfolio proof. The rollout starts with a
-**one-college pilot in Pune** before expanding across the city.
+## The three pillars (in order)
+
+| # | Pillar | Role | What it means |
+|---|---|---|---|
+| 1 | **Student Skill Exchange** | **Core** | Discover complementary students (Perfect Swaps teach both ways), exchange sessions, and keep it fair with skill credits: teach 1 hour, earn 1 credit. |
+| 2 | **Collaborative Learning Projects** | **Growth** | Turn swaps into team projects and campus-community building, with shared tasks and responsibilities. |
+| 3 | **Real-World Opportunities** | **Expansion · optional extension** | Verified small businesses, startups and NGOs post real-world challenges for student teams — only once the student community is exchanging. |
+
+## One connected journey
+
+1. **Discover complementary students** — explainable matching on can-teach /
+   wants-to-learn skills, availability and goals.
+2. **Exchange knowledge using skill credits** — sessions where credits release when
+   the learner confirms, so teaching time is always recognised.
+3. **Build projects together** — team up with students you have learned with.
+4. **Solve real-world challenges** — the optional organisation extension.
+5. **Build verified experience** — sessions, projects, endorsements and completed
+   work become a verified outcomes record, not just profile claims.
+
+## Pune-first rollout
+
+SkillSwap launches **student-to-student in Pune** (one-college pilot first), proves
+the exchange loop — matches, confirmed sessions, fair credits, outcomes — then grows
+into collaborative projects across campus communities, and only then opens the
+organisation extension to a small set of verified local NGOs/startups/small
+businesses before expanding across the city.
+
+## Keep / improve / expand / optional
+
+| Decision | Scope |
+|---|---|
+| **Keep** | Student matching + Perfect Swaps, skill credits with ledger, sessions/mentorships, chat after acceptance, reviews, portfolio + verified endorsements, campus communities, outcome metrics |
+| **Improve** | Credit fairness & anti-abuse (confirm-to-release, dispute + admin resolution, auto-confirm, earn caps, no cash value), My Outcomes verified record, student-first navigation/landing/dashboard |
+| **Expand** | Collaborative learning projects as the growth layer between exchange and real-world work; Pune rollout from one college to city-wide student exchange |
+| **Optional extension** | Organisation challenges, applications, team workspaces and verified completions — valuable later, deliberately secondary, never job listings |
 
 > Built by **Nishi Agarwal** as a technical assessment for the Software Developer Intern
 > role at Frigga Cloud.
@@ -33,23 +59,148 @@ tutoring is expensive, and informal asking-around rarely finds the right match. 
 makes every student's "can teach / wants to learn" profile searchable and matchable, and
 gives learning a complete workflow: match → mentor/session → credits → project →
 portfolio proof → review, inside campus communities that organise real events.
+Because students teach *each other*, nobody needs to buy tutoring or sell their
+time: the currency is teaching time itself (skill credits with no cash value).
 
 **Example.** Student A (web developer) teaches React/JavaScript and wants UI/UX design.
 Student B (UI/UX designer) teaches Figma and wants React. SkillSwap matches them
 (both free Saturday evenings, shared goal: build a portfolio), they exchange mentorship
-sessions paid in skill credits, collaborate on a website for a local organisation, and
+sessions paid in skill credits, collaborate on a website project together, and
 add the finished work to their portfolios with verified endorsements. Both gain
-experience — that outcome, not message count, is what the platform optimises for.
+verified experience — that outcome, not message count, is what the platform optimises for.
+Later, as an optional extension, a team like theirs can take on a real-world
+challenge from a verified local organisation.
 
 ## Features
 
-### Organisations & real-world challenges (Pune pilot)
+### Pillar 1 (Core) — Student skill exchange
+- **Authentication** — register/login with JWT, bcryptjs password hashing, protected API
+  and React routes, **email verification** and **forgot/reset password** (hashed, expiring
+  tokens; reset responses never reveal whether an email exists).
+- **Intelligent skill matching (v2)** — weighted, explainable scoring in
+  `server/src/utils/matching.js`: they teach what you want (35), you teach what they
+  want (25), availability overlap + session-mode fit (15), experience-level fit (10),
+  shared learning goals (10), reputation (5). Signals without data are excluded and
+  weights renormalised; no skill overlap = no match. Cards show the match %,
+  a score breakdown and human reasons ("Teaches UI Design, which you want to learn",
+  "Both free Sat evenings"). Profiles carry **availability** (day/time slots),
+  **learning goals** and **preferred session mode** to feed the algorithm.
+- **Perfect Swaps** — the strongest form of the core idea: a student who teaches what
+  you want to learn *and* wants to learn what you teach. Browse/recommendation
+  responses flag `isPerfectSwap` with `reciprocalSkills`
+  (`theyTeachYou` / `youTeachThem`), cards show a **⇄ Perfect Swap** badge with the
+  reciprocal line ("You teach React ↔ They teach Guitar") and highlight the
+  complementary **Can teach** / **Wants to learn** chips. Discover supports a
+  **Perfect swaps only** toggle (`GET /api/users?perfectSwap=true`) and a
+  **Perfect swaps first** sort (`sort=perfectSwap`); the dashboard leads with them.
+- **Discover students** — search (name, college, skills), category filter chips,
+  minimum-match filter, **pagination** (page/limit with total/pages metadata), and
+  rich profile cards with clearly labelled Can teach / Wants to learn skills.
+- **Exchange requests** — propose a swap; duplicate pending and self-requests are
+  rejected. Lifecycle: `pending → accepted → completed` (or rejected/cancelled), with
+  server-side permission checks (only the recipient accepts/rejects, only the sender
+  cancels, either party completes, decided requests are locked).
+
+### Skill credits — fairness & anti-abuse model
+- **Teach 1 hour = earn 1 credit; spend credits to learn** (0.5-hour increments).
+  New students receive a **2-credit welcome grant**, so they can learn before they
+  teach. Balances can never go negative; insufficient balance blocks session
+  completion with a clear message.
+- **Credits have no cash value and cannot be bought, sold or cashed out.** They only
+  recognise teaching time inside the student community — that is what keeps
+  SkillSwap an exchange, not a marketplace for tutoring.
+- **Confirm to release:** a teacher marking a session taught moves it to
+  `awaiting_confirmation`; credits stay pending until the **learner confirms**
+  (`POST /api/sessions/:id/confirm`), or **auto-confirm** after the confirmation
+  window if the learner does nothing. A learner who marks their own session
+  complete releases credits immediately.
+- **Disputes freeze credits:** a learner can dispute (`POST /api/sessions/:id/dispute`
+  with a reason); the session becomes `disputed`, credits stay frozen, and an admin
+  resolves it (`POST /api/admin/sessions/:id/resolve`, outcome `release` or
+  `cancel`) from the admin dashboard's disputed-sessions queue.
+- **Fair-use caps** limit credit farming: daily and weekly earn caps, plus a
+  per-pair daily cap so two accounts cannot farm each other. The exact rules are
+  returned by `GET /api/credits/me` (`rules`: creditsPerHour, welcomeGrant,
+  autoConfirmHours, daily/weekly/pair caps, `noCashValue`) and shown in plain
+  language in the wallet, together with a **fairness view** (hours taught vs
+  learned, credits earned vs spent, and a gentle nudge when a student has learned
+  much more than they have taught — a nudge, never a penalty).
+- Every movement is an immutable **ledger entry** (`CreditTransaction`) with
+  `balanceAfter`, counterparty and a unique idempotency reference, so completing a
+  session twice can never double-charge. Wallet page shows balance, the rules card, the fairness view and a ledger where
+  every entry explains why it moved (note, counterparty, date, signed amount); the balance is always visible in
+  the navbar.
+- **Transfer safety:** on a replica set (MongoDB Atlas always is one) the debit,
+  credit and both ledger rows commit in a **MongoDB transaction**
+  (`session.withTransaction`). On standalone Mongo (local dev, in-memory tests) a
+  fallback uses an atomic conditional debit (`creditBalance >= amount`) plus
+  compensating reversal on failure. `creditService.js` detects which path applies
+  from the server's `hello` response and documents both.
+
+### Sessions & mentorships
+- Request mentorship from any student who teaches the skill (goals included); the
+  mentor accepts/declines. Either party proposes sessions (topic, date/time, duration,
+  online/in-person); the other confirms. Lifecycle:
+  `proposed → confirmed → completed` (or declined/cancelled/no-show), plus
+  `awaiting_confirmation` (teacher marked taught, credits pending learner
+  confirmation/auto-confirm) and `disputed` (credits frozen pending admin review).
+- **Confirmed completion transfers credits** learner → teacher and updates
+  hours taught/learned. The Sessions UI shows each state explicitly: learners get
+  Confirm / Dispute actions, teachers see "Waiting for learner confirmation", and
+  disputed sessions show as frozen. Learning **goals checklist** with progress bar, session
+  counts/hours per mentorship, chat unlocked between mentor and mentee, and
+  notifications for every session event.
+
+### Pillar 2 (Growth) — Collaborative learning projects
+- Create projects (category, skills needed, roles needed, team size), browse/search/
+  filter, apply to join with a role, owner accepts/rejects, team members with roles,
+  **tasks/responsibilities** (create, assign to members, todo → doing → done),
+  progress bar, complete project (team notified). Authorisation is enforced
+  server-side: only members create tasks, only owner/creator/assignee updates them.
+
+### Proof of skills
+- **Portfolio items** on your profile: title, description, skills demonstrated,
+  GitHub/demo link, image upload (same validated local/Cloudinary storage as avatars),
+  optionally linked to the project or exchange that produced the work.
+- **Verified endorsements:** only collaborators can endorse — someone who completed
+  an exchange with you or shared a project team. The source is recorded and shown
+  ("verified project"), self-endorsement is blocked, one endorsement per person
+  per item. Cards show portfolio counts.
+
+### Campus communities (part of Pillar 2)
+- Create campus/club/community groups, browse/search, join/leave, member list with
+  roles (owner/admin/member), **verified badge** (granted manually by an admin in
+  the database after checking the institution — deliberately not self-service).
+- Admins organise **skill-sharing events** (time, mode, location, capacity); members
+  RSVP and are notified of new events (fan-out capped at 100).
+
+### Outcomes — verified experience
+- **My Outcomes** (`/outcomes`, student-only, backed by `GET /api/users/me/outcomes`)
+  is the record a student builds by exchanging first: sessions completed, hours
+  taught/learned, exchanges completed, projects joined/built, portfolio pieces,
+  endorsements, verified records, credits earned/spent/balance and exchange-balance
+  hours — plus per-skill learning progress (sessions, hours, goals done/total),
+  per-skill teaching (learners, hours, average rating) and a **verified milestones
+  timeline**. Empty states point back to Discover/Sessions/Projects.
+- Public `GET /api/stats` aggregates community outcomes — students exchanging,
+  exchanges/sessions completed, hours learned, projects built, verified experience,
+  portfolio pieces, communities, credits circulated (organisation numbers last,
+  because they are the extension) — shown live on the landing page and dashboard.
+  We measure outcomes, not just feature counts.
+
+### Pillar 3 (Expansion, optional extension) — Real-world opportunities
+Organisations are deliberately **secondary**: this layer exists so students who
+already exchange and build together can later solve real-world problems for verified
+small businesses, startups and NGOs. It never replaces student-to-student exchange,
+and SkillSwap is not a job portal or freelance marketplace — challenges are team
+learning projects with terms stated up front, not job listings.
+
 Three account roles, enforced with JWT + `requireRole` middleware (role is read from
 the database on every request, so a token can never upgrade itself):
 
 | Role | Can do |
 |---|---|
-| **Student** | Find challenges, apply with portfolio, join teams, build a verified portfolio |
+| **Student** | Exchange skills and build projects first; optionally find challenges, apply with portfolio, join teams, build a verified portfolio |
 | **Organisation** (small business / startup / NGO) | Post challenges, select teams, run a workspace, review submissions, give completion feedback |
 | **Administrator** | Verify/reject/suspend organisations, moderate challenges, resolve reports, view metrics |
 
@@ -103,80 +254,6 @@ type, challenges posted/completed, applications, teams formed, verified completi
 reports resolved). Once the pilot shows completed challenges and feedback quality,
 open eligibility beyond the pilot college and onboard organisations across Pune.
 
-### Core exchange flow
-- **Authentication** — register/login with JWT, bcryptjs password hashing, protected API
-  and React routes, **email verification** and **forgot/reset password** (hashed, expiring
-  tokens; reset responses never reveal whether an email exists).
-- **Intelligent skill matching (v2)** — weighted, explainable scoring in
-  `server/src/utils/matching.js`: they teach what you want (35), you teach what they
-  want (25), availability overlap + session-mode fit (15), experience-level fit (10),
-  shared learning goals (10), reputation (5). Signals without data are excluded and
-  weights renormalised; no skill overlap = no match. Cards show the match %,
-  a score breakdown and human reasons ("Teaches UI Design, which you want to learn",
-  "Both free Sat evenings"). Profiles carry **availability** (day/time slots),
-  **learning goals** and **preferred session mode** to feed the algorithm.
-- **Explore students** — search (name, college, skills), category filter chips,
-  **pagination** (page/limit with total/pages metadata), and rich profile cards.
-- **Exchange requests** — propose a swap; duplicate pending and self-requests are
-  rejected. Lifecycle: `pending → accepted → completed` (or rejected/cancelled), with
-  server-side permission checks (only the recipient accepts/rejects, only the sender
-  cancels, either party completes, decided requests are locked).
-
-### Skill credits (time economy)
-- **Teach 1 hour = earn 1 credit; spend credits to learn** (0.5-hour increments).
-  New students receive a **2-credit welcome grant**. Balances can never go negative;
-  insufficient balance blocks session completion with a clear message.
-- Every movement is an immutable **ledger entry** (`CreditTransaction`) with
-  `balanceAfter`, counterparty and a unique idempotency reference, so completing a
-  session twice can never double-charge. Wallet page shows balance, earned/spent
-  totals, hours taught/learned and full history; the balance is always visible in
-  the navbar.
-- **Transfer safety:** on a replica set (MongoDB Atlas always is one) the debit,
-  credit and both ledger rows commit in a **MongoDB transaction**
-  (`session.withTransaction`). On standalone Mongo (local dev, in-memory tests) a
-  fallback uses an atomic conditional debit (`creditBalance >= amount`) plus
-  compensating reversal on failure. `creditService.js` detects which path applies
-  from the server's `hello` response and documents both.
-
-### Mentorship & sessions
-- Request mentorship from any student who teaches the skill (goals included); the
-  mentor accepts/declines. Either party proposes sessions (topic, date/time, duration,
-  online/in-person); the other confirms. Lifecycle:
-  `proposed → confirmed → completed` (or declined/cancelled/no-show).
-- **Completing a session transfers credits** learner → teacher and updates
-  hours taught/learned. Learning **goals checklist** with progress bar, session
-  counts/hours per mentorship, chat unlocked between mentor and mentee, and
-  notifications for every session event.
-
-### Real project collaboration
-- Create projects (category, skills needed, roles needed, team size), browse/search/
-  filter, apply to join with a role, owner accepts/rejects, team members with roles,
-  **tasks/responsibilities** (create, assign to members, todo → doing → done),
-  progress bar, complete project (team notified). Authorisation is enforced
-  server-side: only members create tasks, only owner/creator/assignee updates them.
-
-### Proof of skills
-- **Portfolio items** on your profile: title, description, skills demonstrated,
-  GitHub/demo link, image upload (same validated local/Cloudinary storage as avatars),
-  optionally linked to the project or exchange that produced the work.
-- **Verified endorsements:** only collaborators can endorse — someone who completed
-  an exchange with you or shared a project team. The source is recorded and shown
-  ("verified project"), self-endorsement is blocked, one endorsement per person
-  per item. Cards show portfolio counts.
-
-### Campus communities
-- Create campus/club/community groups, browse/search, join/leave, member list with
-  roles (owner/admin/member), **verified badge** (granted manually by an admin in
-  the database after checking the institution — deliberately not self-service).
-- Admins organise **skill-sharing events** (time, mode, location, capacity); members
-  RSVP and are notified of new events (fan-out capped at 100).
-
-### Outcome metrics
-- Public `GET /api/stats` aggregates real outcomes — students, successful exchanges,
-  completed sessions + learning hours, projects created/completed, portfolio pieces,
-  communities/events, credits circulated — shown live on the landing page and
-  dashboard. We measure outcomes, not just feature counts.
-
 ### Profiles
 - **Profile pictures** — avatar upload with validation (PNG/JPG/JPEG/WebP only, max
   2 MB), initials fallback, served from `/uploads`.
@@ -228,7 +305,7 @@ open eligibility beyond the pilot college and onboard organisations across Pune.
   reviews, chat, mentorships + sessions (one completed, credits already moved),
   2 projects with teams/tasks, portfolio items with verified endorsements, and
   2 communities (one verified) with events — every feature explorable immediately.
-  The demo account starts with **3 credits**, an active React mentorship (as mentor),
+  The demo account starts with **2 credits** (taught 1h, learned 1h in the seed), an active React mentorship (as mentor),
   a guitar mentorship (as mentee), a project it leads, and a verified community.
 
 ## Tech stack
@@ -273,11 +350,17 @@ Key flows:
 
 - **Matching** — `GET /api/users?sort=match` computes each student's explainable match
   score against the current user (`server/src/utils/matching.js`: skill fit, reciprocal
-  fit, availability, experience, goals, reputation), then filters/sorts/paginates.
-- **Credits** — session completion atomically claims the session, then
+  fit, availability, experience, goals, reputation), flags Perfect Swaps
+  (`isPerfectSwap` + `reciprocalSkills`), then filters
+  (`perfectSwap=true`, category, minMatch) / sorts (`match`, `perfectSwap`,
+  `rating`, `newest`) / paginates.
+- **Credits** — confirmed session completion atomically claims the session, then
   `creditService.transferCredits` moves credits (transaction on Atlas, atomic
   fallback locally) with unique ledger references for idempotency; failure rolls the
-  session back to `confirmed`.
+  session back to `confirmed`. Teacher-marked completion parks the session in
+  `awaiting_confirmation` (credits pending learner confirm/auto-confirm); a dispute
+  freezes it as `disputed` until an admin releases or cancels. Earn caps and the
+  no-cash-value rule are enforced server-side and exposed via `GET /api/credits/me`.
 - **Authorisation** — project/community/session/endorsement rules are checked in
   controllers against membership/roles/collaboration history, never trusted from
   the client. Endorsement eligibility is derived from completed exchanges or shared
@@ -309,7 +392,9 @@ Key flows:
   balanceAfter, counterparty, session, unique idempotency reference, note.
 - **Mentorship** — mentor, mentee, skill, status, goals `[{text, done}]`.
 - **LearningSession** — mentorship, teacher, learner, topic, scheduledAt,
-  durationHours (0.5 steps), mode, status, creditsTransferred.
+  durationHours (0.5 steps), mode, status (`proposed | confirmed |
+  awaiting_confirmation | disputed | completed | declined | cancelled | no-show`),
+  creditsTransferred, dispute reason/resolution fields.
 - **Project** — owner, title, description, category, skillsNeeded, rolesNeeded,
   maxTeamSize, status, members `[{user, role}]`, applications, tasks
   `[{title, assignee, status}]`.
@@ -329,7 +414,9 @@ skillswap-mern/
 │   │   │                        #   SkillTag, SkillInput, StatusBadge, ReviewForm, ProtectedRoute
 │   │   ├── context/             # AuthContext, SocketContext, ToastContext
 │   │   ├── pages/               # Landing, Login, Register, Forgot/ResetPassword, VerifyEmail,
-│   │   │                        #   Browse, Dashboard, Profile, StudentProfile, Chat, Notifications
+│   │   │                        #   Browse (Discover), Dashboard, Sessions, Projects, Communities,
+│   │   │                        #   Wallet, Outcomes, Profile, StudentProfile, Chat, Notifications,
+│   │   │                        #   Challenges/Organisations (Opportunities), Admin
 │   │   ├── services/            # api.js (fetch wrapper), socket.js (Socket.IO client)
 │   │   ├── test/                # Vitest + React Testing Library tests
 │   │   ├── App.jsx              # Route definitions
@@ -430,7 +517,7 @@ events, **and the Pune pilot organisation layer**: a verified NGO (Pune Communit
 Trust), a verified startup (QuickKart Labs), a pending small business, open paid /
 unpaid / credit-based challenges, applications, an in-progress team workspace with
 tasks and a submission, a completed challenge with verified portfolio feedback, and
-one open report in the admin queue. Demo student: 3 credits, teaches React to Priya,
+one open report in the admin queue. Demo student: 2 credits, teaches React to Priya,
 learns guitar from Kabir, leads the bakery-website project, studies at Pune Pilot
 College, and is on an active challenge team.
 
@@ -493,8 +580,9 @@ All responses are JSON: `{ success: true, ... }` on success and
 | POST | `/api/auth/resend-verification` | Yes | Resend verification email |
 | POST | `/api/auth/forgot-password` | No | Request reset link (generic response) |
 | POST | `/api/auth/reset-password` | No | Reset password `{ token, password }` |
-| GET | `/api/users?search=&category=&sort=&minMatch=&page=&limit=` | Yes | Browse students with match %, pagination |
-| GET | `/api/users/recommendations?limit=` | Yes | Recommended partners by match % |
+| GET | `/api/users?search=&category=&sort=&minMatch=&perfectSwap=&page=&limit=` | Yes | Discover students with match %, Perfect Swap flags (`isPerfectSwap`, `reciprocalSkills`), pagination; `sort=match\|perfectSwap\|rating\|newest`, `perfectSwap=true` = Perfect Swaps only |
+| GET | `/api/users/recommendations?limit=` | Yes | Recommended swap partners by match % (incl. Perfect Swap flags) |
+| GET | `/api/users/me/outcomes` | Student | My Outcomes: summary, skills learning/teaching, verified milestones timeline |
 | GET | `/api/users/:id` | Yes | One student (match %, rating, social links) |
 | PUT | `/api/users/me` | Yes | Update profile, experience, social links, skills |
 | POST | `/api/users/me/avatar` | Yes | Upload avatar (multipart `avatar`, PNG/JPG/WebP, ≤2 MB) |
@@ -514,12 +602,15 @@ All responses are JSON: `{ success: true, ... }` on success and
 | GET | `/api/reviews/user/:id` | Yes | Reviews + average rating + verified count |
 
 | GET | `/api/stats` | No | Public outcome metrics |
-| GET | `/api/credits/me?page=&limit=` | Yes | Wallet balance, totals, credit ledger |
+| GET | `/api/credits/me?page=&limit=` | Yes | Wallet balance, totals, credit ledger (counterparty + note), `rules` (per-hour, welcome grant, auto-confirm, caps, no cash value) and `fairness` (taught/learned, earned/spent) |
 | POST/GET | `/api/mentorships` | Yes | Request mentorship / list mine with progress |
 | PATCH | `/api/mentorships/:id` | Yes | Accept/decline/complete/cancel |
 | PUT | `/api/mentorships/:id/goals` | Yes | Update learning-goals checklist |
 | POST/GET | `/api/sessions` | Yes | Propose session / list (`?when=upcoming\|past`) |
-| PATCH | `/api/sessions/:id` | Yes | Confirm/decline/cancel/complete (credits move)/no-show |
+| PATCH | `/api/sessions/:id` | Yes | Confirm/decline/cancel/no-show; `completed` by teacher → `awaiting_confirmation` (credits pending), by learner → completed + credits |
+| POST | `/api/sessions/:id/confirm` | Learner | Confirm a taught session — releases credits to the teacher |
+| POST | `/api/sessions/:id/dispute` | Learner | Dispute `{ reason }` — credits freeze pending admin review |
+| POST | `/api/admin/sessions/:id/resolve` | Admin | Resolve a dispute `{ outcome: release \| cancel }` |
 | POST/GET | `/api/projects` | Yes | Create / browse-search-filter projects |
 | GET/PATCH | `/api/projects/:id` | Yes | Project detail / owner edits + complete |
 | POST | `/api/projects/:id/apply` | Yes | Apply to join with a role |
@@ -592,7 +683,7 @@ npm run test:client   # Vitest component/page tests only
   certificate validation, application lifecycle/duplicates/rejection-reason/team cap,
   the terms-acceptance workspace gate, task/submission authorisation, feedback-required
   completion, idempotent credit payout, report + admin moderation, suspend-closes-
-  challenges, and extended stats. **Current counts: backend 55/55, frontend 28/28.**
+  challenges, and extended stats. **Current counts: backend 63/63, frontend 35/35**, all green after integration.
 - **Frontend** (`client/src/test/`): Vitest + React Testing Library — student card
   (match/rating/verified/social/initials, swap form), login validation + error handling,
   browse pagination + search/category filters, notification bell unread badge + dropdown,
@@ -600,7 +691,11 @@ npm run test:client   # Vitest component/page tests only
   (project card, community card + verified badge, session card credit cost, wallet
   summary, live stats bar), and the organisation components (paid/unpaid/credit
   compensation badges, org verification badges/banner, application statuses, register
-  account-type chooser, extended stats).
+  account-type chooser, extended stats), and the vision-alignment suite
+  (`VisionAlignment.test.jsx`: landing tagline + pillar order + journey, Perfect Swap
+  badge/reciprocal line/matched chips, Perfect-swaps-only toggle + sort reaching the
+  API, wallet rules/fairness/ledger rendering, My Outcomes rendering + empty state,
+  and session confirm/dispute actions with teacher-waiting and disputed-frozen states).
 
 **Clean-clone test run:** `npm install && npm run install:all && npm test`.
 Notes: the backend suite uses `mongodb-memory-server`, which downloads a MongoDB
@@ -667,9 +762,13 @@ runs (uploads persist in a Docker volume).
      with these filenames, then delete this comment. The image links below
      will then render on GitHub. -->
 
-| Landing page | Explore students (match %) |
+| Landing page (Learn. Teach. Build.) | Discover students (match %) |
 |---|---|
-| ![Landing page](docs/screenshots/landing.png) | ![Explore students](docs/screenshots/browse.png) |
+| ![Landing page](docs/screenshots/landing.png) | ![Discover students](docs/screenshots/browse.png) |
+
+| Discover — Perfect Swap badge + filter | My Outcomes (verified experience) |
+|---|---|
+| ![Perfect Swap](docs/screenshots/perfect-swap.png) | ![My Outcomes](docs/screenshots/outcomes.png) |
 
 | Dashboard (stats + requests) | Profile (completion + avatar) |
 |---|---|
@@ -696,7 +795,8 @@ runs (uploads persist in a Docker volume).
 | ![Challenge workspace](docs/screenshots/workspace.png) | ![Admin dashboard](docs/screenshots/admin.png) |
 
 How to capture: run `npm run seed` and `npm run dev`, open http://localhost:5173,
-log in as the demo user, and screenshot Landing, Explore, Dashboard, Profile, Chat,
+log in as the demo user, and screenshot Landing, Discover (incl. a Perfect Swap card
+with the Perfect-swaps-only toggle on), Dashboard, My Outcomes, Profile, Chat,
 Notifications, Sessions, Projects, Wallet, Communities, Challenges, Organisation
 dashboard (log in as `ngo@skillswap.dev`), Workspace and Admin (log in as
 `admin@skillswap.dev`) into `docs/screenshots/`
@@ -744,6 +844,14 @@ with the filenames used above.
   Darpan) yet; that integration is the natural next step before scaling beyond Pune.
 - Search is regex-based with a text index available; Atlas Search would be the next step
   at larger scale.
+- **Credit anti-abuse is rules + moderation, not perfect detection.** Confirm-to-release,
+  disputes with admin resolution, auto-confirm, daily/weekly/per-pair earn caps and
+  no-cash-value credits make farming hard and visible in the ledger, but determined
+  collusion between real students (e.g. confirming sessions that never happened) can
+  only be caught by moderation signals (reports, ledger review, ratings), not proven
+  automatically. Dispute resolution is a manual admin decision.
+- **Admin disputed-session queue** is served by `GET /api/admin/sessions?status=disputed`.
+  (from a report/notification) via `POST /api/admin/sessions/:id/resolve`.
 
 ## Roadmap status
 
@@ -757,8 +865,9 @@ with the filenames used above.
 | 6 | Mentorship, sessions & campus communities | ✅ Done (goals, events, RSVP) |
 | 7 | Security, testing & deployment | ✅ Code-ready (tests green, deploy configs + steps) |
 | 8 | Pilot with actual students & collect feedback | ⏳ Next — needs real students; outcome metrics (`/api/stats`) are ready to measure it |
-| 9 | Organisation challenges (businesses/startups/NGOs) | ✅ Done (RBAC, verification, applications, workspace, verified completions, reports/admin) |
-| 10 | One-college Pune pilot → expand across Pune | ⏳ Next — pilot eligibility, seed story and metrics ready; needs a real college + organisations |
+| 9 | Organisation challenges (businesses/startups/NGOs) — Pillar 3, optional extension | ✅ Done (RBAC, verification, applications, workspace, verified completions, reports/admin); deliberately secondary to student exchange |
+| 9b | Vision alignment: Perfect Swaps, credit fairness/anti-abuse, My Outcomes, student-first UI | ✅ Done (landing/pillars/journey, Discover filters, confirm/dispute/auto-confirm/caps, outcomes record) |
+| 10 | Pune student-exchange pilot → projects → organisation extension | ⏳ Next — prove student-to-student exchange in one college, grow projects/communities, then onboard verified organisations across Pune |
 
 ## AI development experience — Code0
 

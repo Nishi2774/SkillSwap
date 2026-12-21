@@ -28,7 +28,7 @@ export default function Login() {
       <div className="auth-shell">
         <aside className="auth-aside">
           <h2>Welcome back to SkillSwap</h2>
-          <p>Your matches, chats and exchange requests are waiting.</p>
+          <p>Learn something. Teach something. Build something. Your swap partners, sessions and projects are waiting.</p>
           <ul>
             <li>🎯 New recommended partners</li>
             <li>💬 Real-time chat with swap partners</li>

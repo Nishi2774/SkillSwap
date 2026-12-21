@@ -125,6 +125,9 @@ const users=[
         aarav=byEmail('aarav@skillswap.dev'),rohan=byEmail('rohan@skillswap.dev'),
         sneha=byEmail('sneha@skillswap.dev'),meera=byEmail('meera@skillswap.dev');
 
+  // Perfect Swap counterparts for Demo (teaches React/JavaScript, wants
+  // Guitar/Spanish): Kabir teaches Guitar and wants JavaScript, Ananya
+  // teaches Spanish and wants React — both directions match.
   const [pending,accepted,completed]=await ExchangeRequest.create([
     {from:kabir._id,to:demo._id,offeredSkill:'Guitar',wantedSkill:'JavaScript',
      message:'Hi! I can teach you guitar basics if you help me with JavaScript.',status:'pending'},
@@ -196,12 +199,26 @@ const users=[
     topic:'Hooks: useState and useEffect',scheduledAt:new Date(Date.now()+2*86400000),
     durationHours:1,mode:'online',status:'confirmed',proposedBy:demo._id,
   });
-  // Kabir mentors Demo in guitar (proposed session, not yet confirmed).
+  // Kabir mentors Demo in guitar: one completed 1h session already moved
+  // 1 credit Demo -> Kabir (Demo back to 2 credits, Kabir: 3), so Demo's
+  // outcomes show both sides — taught 1h, learned 1h — plus a proposed
+  // follow-up session. (Perfect Swap pair: Guitar <-> JavaScript.)
   const guitarMentorship=await Mentorship.create({
     mentor:kabir._id,mentee:demo._id,skill:'Guitar',status:'active',
     message:'Finally learning guitar!',
-    goals:[{text:'Play 4 basic chords',done:false},{text:'Strum a full song',done:false}],
+    goals:[{text:'Play 4 basic chords',done:true},{text:'Strum a full song',done:false}],
   });
+  const guitarSession=await LearningSession.create({
+    mentorship:guitarMentorship._id,teacher:kabir._id,learner:demo._id,
+    topic:'Holding the guitar + first chord changes',scheduledAt:new Date(Date.now()-3*86400000),
+    durationHours:1,mode:'in-person',location:'Campus music room',status:'completed',proposedBy:demo._id,
+    progressNotes:'Demo can change between G and C cleanly.',
+    creditsTransferred:true,completedAt:new Date(Date.now()-3*86400000),completedBy:demo._id,
+  });
+  await transferCredits({from:demo._id,to:kabir._id,amount:1,session:guitarSession._id,
+    reference:`session:${guitarSession._id}`,note:'Session: Holding the guitar + first chord changes (1h) — learner-confirmed teaching'});
+  await User.findByIdAndUpdate(kabir._id,{$inc:{hoursTaught:1}});
+  await User.findByIdAndUpdate(demo._id,{$inc:{hoursLearned:1}});
   await LearningSession.create({
     mentorship:guitarMentorship._id,teacher:kabir._id,learner:demo._id,
     topic:'First chords: G, C, D, Em',scheduledAt:new Date(Date.now()+4*86400000),

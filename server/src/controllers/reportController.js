@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const Report = require('../models/Report');
 const User = require('../models/User');
 const Challenge = require('../models/Challenge');
+const LearningSession = require('../models/LearningSession');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 
@@ -9,13 +10,16 @@ const asyncHandler = require('../utils/asyncHandler');
 const enrichReports = async (reports) => {
   const orgIds = reports.filter((r) => r.targetType === 'organisation').map((r) => r.targetId);
   const challengeIds = reports.filter((r) => r.targetType === 'challenge').map((r) => r.targetId);
-  const [orgs, challenges] = await Promise.all([
+  const sessionIds = reports.filter((r) => r.targetType === 'session').map((r) => r.targetId);
+  const [orgs, challenges, sessions] = await Promise.all([
     orgIds.length ? User.find({ _id: { $in: orgIds } }).select('name organisation.name') : [],
     challengeIds.length ? Challenge.find({ _id: { $in: challengeIds } }).select('title') : [],
+    sessionIds.length ? LearningSession.find({ _id: { $in: sessionIds } }).select('topic') : [],
   ]);
   const names = new Map();
   for (const o of orgs) names.set(String(o._id), o.organisation?.name || o.name);
   for (const c of challenges) names.set(String(c._id), c.title);
+  for (const sess of sessions) names.set(String(sess._id), sess.topic);
   return reports.map((r) => {
     const obj = r.toJSON ? r.toJSON() : { ...r };
     obj.targetName = names.get(String(obj.targetId)) || '';

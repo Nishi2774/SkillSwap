@@ -21,7 +21,9 @@ const portfolioCounts=async(userIds)=>{
   return new Map(rows.map((r)=>[String(r._id),r.count]));
 };
 
-// GET /api/users?search=&category=&page=1&limit=12&sort=match|newest|rating&minMatch=0
+// GET /api/users?search=&category=&page=1&limit=12&sort=match|perfectSwap|newest|rating&minMatch=0&perfectSwap=true
+// Every card carries the computeMatch fields incl. isPerfectSwap +
+// reciprocalSkills {theyTeachYou, youTeachThem} (see utils/matching.js).
 const browseUsers=asyncHandler(async(req,res)=>{
   const {search='',category='',sort='match'}=req.query;
   const page=Math.max(1,parseInt(req.query.page,10)||1);
@@ -41,7 +43,9 @@ const browseUsers=asyncHandler(async(req,res)=>{
   const counts=await portfolioCounts(found.map((u)=>u._id));
   let users=found.map((u)=>withMatch(req.user,u,counts.get(String(u._id))||0));
   if(minMatch>0) users=users.filter((u)=>u.matchPercentage>=minMatch);
-  if(sort==='newest') users.sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+  if(req.query.perfectSwap==='true') users=users.filter((u)=>u.isPerfectSwap);
+  if(sort==='perfectSwap') users.sort((a,b)=>(b.isPerfectSwap-a.isPerfectSwap)||b.matchPercentage-a.matchPercentage||b.averageRating-a.averageRating);
+  else if(sort==='newest') users.sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
   else if(sort==='rating') users.sort((a,b)=>b.averageRating-a.averageRating||b.ratingCount-a.ratingCount);
   else users.sort((a,b)=>b.matchPercentage-a.matchPercentage||b.averageRating-a.averageRating);
 
@@ -59,7 +63,7 @@ const recommendations=asyncHandler(async(req,res)=>{
   const users=found
     .map((u)=>withMatch(req.user,u,counts.get(String(u._id))||0))
     .filter((u)=>u.matchPercentage>0)
-    .sort((a,b)=>b.matchPercentage-a.matchPercentage||b.averageRating-a.averageRating)
+    .sort((a,b)=>(b.isPerfectSwap-a.isPerfectSwap)||b.matchPercentage-a.matchPercentage||b.averageRating-a.averageRating)
     .slice(0,limit);
   res.json({success:true,count:users.length,users});
 });
