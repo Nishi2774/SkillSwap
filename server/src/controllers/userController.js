@@ -1,53 +1,79 @@
-const User = require('../models/User');
-const ApiError = require('../utils/ApiError');
-const asyncHandler = require('../utils/asyncHandler');
+const fs=require('fs');
+const path=require('path');
+const User=require('../models/User');
+const ApiError=require('../utils/ApiError');
+const asyncHandler=require('../utils/asyncHandler');
+const {computeMatch}=require('../utils/matching');
+const {isOnline}=require('../realtime');
 
-const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escapeRegex=(s)=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const withMatch=(me,user)=>{
+  const obj=user.toJSON();
+  const {matchPercentage,matchedSkills}=computeMatch(me,obj);
+  return {...obj,matchPercentage,matchedSkills,isOnline:isOnline(obj._id)};
+};
 
-// GET /api/users?search=react&category=Programming
-// Browse other students; search matches name, college and offered/wanted skills.
-const browseUsers = asyncHandler(async (req, res) => {
-  const { search = '', category = '' } = req.query;
-  const filter = { _id: { $ne: req.user._id } };
-  const conditions = [];
-
-  if (search.trim()) {
-    const rx = new RegExp(escapeRegex(search.trim()), 'i');
-    conditions.push({
-      $or: [
-        { name: rx },
-        { college: rx },
-        { 'skillsOffered.name': rx },
-        { 'skillsWanted.name': rx },
-      ],
-    });
+// GET /api/users?search=&category=&page=1&limit=12&sort=match|newest|rating&minMatch=0
+const browseUsers=asyncHandler(async(req,res)=>{
+  const {search='',category='',sort='match'}=req.query;
+  const page=Math.max(1,parseInt(req.query.page,10)||1);
+  const limit=Math.min(50,Math.max(1,parseInt(req.query.limit,10)||12));
+  const minMatch=Math.min(100,Math.max(0,parseInt(req.query.minMatch,10)||0));
+  const filter={_id:{$ne:req.user._id}};
+  const conditions=[];
+  if(search.trim()){
+    const rx=new RegExp(escapeRegex(search.trim()),'i');
+    conditions.push({$or:[{name:rx},{college:rx},{'skillsOffered.name':rx},{'skillsWanted.name':rx}]});
   }
-  if (category) {
-    conditions.push({
-      $or: [{ 'skillsOffered.category': category }, { 'skillsWanted.category': category }],
-    });
-  }
-  if (conditions.length) filter.$and = conditions;
+  if(category) conditions.push({$or:[{'skillsOffered.category':category},{'skillsWanted.category':category}]});
+  if(conditions.length) filter.$and=conditions;
 
-  const users = await User.find(filter).sort({ createdAt: -1 }).limit(100);
-  res.json({ success: true, count: users.length, users });
+  // Match % depends on the current user, so it is computed then sorted/paginated.
+  let users=(await User.find(filter)).map((u)=>withMatch(req.user,u));
+  if(minMatch>0) users=users.filter((u)=>u.matchPercentage>=minMatch);
+  if(sort==='newest') users.sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+  else if(sort==='rating') users.sort((a,b)=>b.averageRating-a.averageRating||b.ratingCount-a.ratingCount);
+  else users.sort((a,b)=>b.matchPercentage-a.matchPercentage||b.averageRating-a.averageRating);
+
+  const total=users.length;
+  const pages=Math.max(1,Math.ceil(total/limit));
+  const pageUsers=users.slice((page-1)*limit,page*limit);
+  res.json({success:true,count:pageUsers.length,total,page,pages,limit,users:pageUsers});
 });
 
-// GET /api/users/:id
-const getUser = asyncHandler(async (req, res) => {
-  const user = await User.findById(req.params.id);
-  if (!user) throw new ApiError(404, 'User not found');
-  res.json({ success: true, user });
+// GET /api/users/recommendations?limit=6
+const recommendations=asyncHandler(async(req,res)=>{
+  const limit=Math.min(20,Math.max(1,parseInt(req.query.limit,10)||6));
+  const users=(await User.find({_id:{$ne:req.user._id}}))
+    .map((u)=>withMatch(req.user,u))
+    .filter((u)=>u.matchPercentage>0)
+    .sort((a,b)=>b.matchPercentage-a.matchPercentage||b.averageRating-a.averageRating)
+    .slice(0,limit);
+  res.json({success:true,count:users.length,users});
 });
 
-// PUT /api/users/me
-const updateProfile = asyncHandler(async (req, res) => {
-  const allowed = ['name', 'college', 'bio', 'skillsOffered', 'skillsWanted'];
-  allowed.forEach((field) => {
-    if (req.body[field] !== undefined) req.user[field] = req.body[field];
-  });
+const getUser=asyncHandler(async(req,res)=>{
+  const user=await User.findById(req.params.id);
+  if(!user) throw new ApiError(404,'User not found');
+  res.json({success:true,user:withMatch(req.user,user)});
+});
+
+const updateProfile=asyncHandler(async(req,res)=>{
+  const allowed=['name','college','bio','experience','skillsOffered','skillsWanted','socialLinks'];
+  allowed.forEach((f)=>{if(req.body[f]!==undefined) req.user[f]=req.body[f];});
   await req.user.save();
-  res.json({ success: true, user: req.user });
+  res.json({success:true,user:req.user});
 });
 
-module.exports = { browseUsers, getUser, updateProfile };
+// POST /api/users/me/avatar (multipart, field "avatar")
+const uploadAvatar=asyncHandler(async(req,res)=>{
+  if(!req.file) throw new ApiError(400,'Please choose an image to upload');
+  const old=req.user.avatarUrl;
+  req.user.avatarUrl=`/uploads/avatars/${req.file.filename}`;
+  await req.user.save();
+  if(old && old.startsWith('/uploads/')){
+    fs.unlink(path.join(__dirname,'..','..',old),()=>{});
+  }
+  res.json({success:true,message:'Profile picture updated',user:req.user});
+});
+module.exports={browseUsers,recommendations,getUser,updateProfile,uploadAvatar};

@@ -1,10 +1,11 @@
 # SkillSwap — Trade Skills, Not Money
 
 **SkillSwap** is a peer skill-exchange platform for students, built with the MERN stack
-(MongoDB, Express.js, React.js, Node.js). Students list skills they can teach and skills
-they want to learn, discover other students through search and category filters, and send
-exchange requests. The recipient can accept or reject; the sender can cancel. No money
-changes hands — just a fair swap of knowledge.
+(MongoDB, Express.js, React.js, Node.js) plus Socket.IO for real-time features. Students
+list skills they can teach and skills they want to learn, get **smart-matched** with
+compatible peers, send exchange requests, **chat in real time** once a swap is accepted,
+mark exchanges complete, and **rate/review** each other. Live notifications keep everyone
+in the loop. No money changes hands — just a fair swap of knowledge.
 
 > Built by **Nishi Agarwal** as a technical assessment for the Software Developer Intern
 > role at Frigga Cloud.
@@ -14,104 +15,165 @@ changes hands — just a fair swap of knowledge.
 ## The problem
 
 Students have valuable skills (coding, design, music, languages) and equally valuable
-learning goals, but no structured way to find peers on campus whose skills complement
-theirs. Paid tutoring is expensive, and informal asking-around rarely finds the right
-match. SkillSwap solves this by making every student's "can teach / wants to learn"
-profile searchable, and by giving the exchange a clear request → accept/reject workflow.
+learning goals, but no structured way to find peers whose skills complement theirs. Paid
+tutoring is expensive, and informal asking-around rarely finds the right match. SkillSwap
+makes every student's "can teach / wants to learn" profile searchable and matchable, and
+gives the exchange a complete workflow: match → request → accept → chat → complete → review.
 
 ## Features
 
-- **Authentication** — register/login with JWT; passwords hashed with bcryptjs; protected
-  API routes and protected React routes.
-- **Student profiles** — name, college, bio, skills offered and skills wanted, each skill
-  with a category (Programming, Design, Music, Languages, Academics, Sports, Business,
-  Other) and a level (Beginner / Intermediate / Advanced).
-- **Browse, search & filter** — search matches name, college and skill names; filter by
-  category; results exclude your own profile.
-- **Exchange requests** — propose a swap (skill you offer ↔ skill you want, optional
-  message); duplicate pending requests and self-requests are rejected.
-- **Dashboard** — sent and received requests in tabs with live status
-  (pending / accepted / rejected / cancelled); accept, reject and cancel actions with
-  server-side permission checks (only the recipient can accept/reject, only the sender
-  can cancel, decided requests are locked).
-- **Validation & error handling** — `express-validator` on every write endpoint,
-  centralised error middleware, consistent JSON error shape, correct HTTP status codes
-  (201/400/401/403/404/409).
-- **Polished UI** — responsive React frontend with loading states, empty states, toast
-  notifications and inline form errors.
-- **Seed data** — 7 demo students and 2 sample requests so the app is explorable
-  immediately.
-- **Automated API tests** — integration tests (Node's built-in test runner + Supertest +
-  mongodb-memory-server) covering auth, validation, protected routes, search/filter and
-  the full request lifecycle.
+### Core exchange flow
+- **Authentication** — register/login with JWT, bcryptjs password hashing, protected API
+  and React routes, **email verification** and **forgot/reset password** (hashed, expiring
+  tokens; reset responses never reveal whether an email exists).
+- **Smart skill matching** — every student card shows a **match percentage** based on
+  two-directional overlap (they teach what you want = 60%, you teach what they want =
+  40%), matched-skill hints, a **Recommended partners** section, sort by
+  match/rating/newest, and a minimum-match filter.
+- **Explore students** — search (name, college, skills), category filter chips,
+  **pagination** (page/limit with total/pages metadata), and rich profile cards.
+- **Exchange requests** — propose a swap; duplicate pending and self-requests are
+  rejected. Lifecycle: `pending → accepted → completed` (or rejected/cancelled), with
+  server-side permission checks (only the recipient accepts/rejects, only the sender
+  cancels, either party completes, decided requests are locked).
+
+### Profiles
+- **Profile pictures** — avatar upload with validation (PNG/JPG/JPEG/WebP only, max
+  2 MB), initials fallback, served from `/uploads`.
+- **Better profiles** — bio, college, **experience**, **social links**
+  (GitHub/LinkedIn/portfolio), skill badges with category + level, and a computed
+  **profile completion percentage** with a progress bar.
+
+### Real-time (Socket.IO)
+- **Chat after acceptance** — chat unlocks only between students with an accepted (or
+  completed) exchange; enforced on both REST and socket paths. Persisted message
+  history, conversation list, **online presence**, typing indicator, **unread counts**
+  and mark-as-read. The socket handshake is JWT-authenticated.
+- **Notification system** — new request, accepted/rejected/cancelled, completed, new
+  message and new review notifications; bell with unread badge and dropdown, full
+  history page, mark read / mark all read, and **real-time push** over Socket.IO.
+
+### Ratings & reviews
+- After an exchange is marked **completed**, each party can rate (1–5 stars) and review
+  the other **once per exchange**. Profiles/cards show average rating, review count and
+  **verified completed-exchanges count**; reviews are listed on the student profile page.
+
+### Professional UI
+- Startup-style dashboard with statistics cards (pending, active swaps, verified
+  completed, unread messages/notifications, rating), profile-completion progress,
+  recommended partners and request management; polished login/register onboarding;
+  responsive layout, loading/empty states, toasts and inline form errors.
+
+### Technical
+- **Pagination** on the students API, **rate limiting** (`express-rate-limit` on auth +
+  general API, relaxed under tests), **image-upload validation**, **API documentation**
+  (OpenAPI/Swagger UI at `/api/docs`), **database indexes** (email unique, skill
+  name/category, request participants/status, message conversation/time, notification
+  user/read/time, review reviewee, plus a text search index).
+- **Automated tests** — backend integration tests (node:test + Supertest +
+  mongodb-memory-server + socket.io-client) and frontend tests (Vitest + React Testing
+  Library).
+- **Deployment-ready** — Dockerfiles + docker-compose, Render blueprint for the API,
+  Vercel/Netlify configs for the client, production env handling (CORS origins, API and
+  socket URLs from env), and a health endpoint.
+- **Seed data** — 8 demo students, pending/accepted/completed exchanges, reviews, a
+  sample chat conversation and notifications, so every feature is explorable immediately.
 
 ## Tech stack
 
-| Layer    | Technology |
-|----------|------------|
-| Frontend | React 18 (Vite), React Router 6, plain CSS |
-| Backend  | Node.js, Express 4 |
+| Layer | Technology |
+|---|---|
+| Frontend | React 18 (Vite), React Router 6, Socket.IO client, plain CSS |
+| Backend | Node.js, Express 4, Socket.IO |
 | Database | MongoDB with Mongoose 8 |
-| Auth     | JSON Web Tokens (`jsonwebtoken`), `bcryptjs` password hashing |
-| Validation | `express-validator` |
-| Testing  | `node:test`, Supertest, `mongodb-memory-server` |
-| Config   | `dotenv`, CORS |
+| Auth | JWT (`jsonwebtoken`), `bcryptjs`, hashed email/reset tokens |
+| Uploads | `multer` (disk storage, type + size validation) |
+| Email | `nodemailer` (SMTP via env; dev mode logs links to the console) |
+| Validation / security | `express-validator`, `express-rate-limit`, CORS |
+| API docs | OpenAPI 3 + `swagger-ui-express` at `/api/docs` |
+| Testing | `node:test`, Supertest, `mongodb-memory-server`; Vitest, React Testing Library |
+| Deployment | Docker / docker-compose, Render (API), Vercel or Netlify (client), MongoDB Atlas |
 
 ## Architecture
 
 ```
-┌─────────────────────────────┐        HTTPS / JSON        ┌──────────────────────────────┐
-│  React client (Vite)        │  ───────────────────────▶  │  Express API (Node.js)       │
-│  pages · components         │   Authorization: Bearer    │  routes → controllers        │
-│  context (auth, toasts)     │        <JWT>               │  middleware (auth, validate, │
-│  services/api.js (fetch)    │  ◀───────────────────────  │  error handler)              │
-└─────────────────────────────┘        JSON responses      └──────────────┬───────────────┘
-                                                                          │ Mongoose ODM
-                                                               ┌──────────▼───────────────┐
-                                                               │  MongoDB                 │
-                                                               │  users · exchangerequests│
-                                                               └──────────────────────────┘
+┌──────────────────────────────┐   HTTPS/JSON + WebSocket   ┌───────────────────────────────┐
+│  React client (Vite)         │ ─────────────────────────▶ │  Express API + Socket.IO      │
+│  pages · components          │   Authorization: Bearer    │  routes → controllers         │
+│  context (auth, socket,      │        <JWT>               │  services (chat, notify, mail)│
+│  toasts) · services/api.js   │ ◀───────────────────────── │  middleware (auth, validate,  │
+│  services/socket.js          │   JSON + real-time events  │  upload, rate-limit, errors)  │
+└──────────────────────────────┘                            └───────────────┬───────────────┘
+                                                                            │ Mongoose ODM
+                                                                 ┌──────────▼───────────────┐
+                                                                 │  MongoDB                 │
+                                                                 │  users · requests ·      │
+                                                                 │  conversations · messages│
+                                                                 │  notifications · reviews │
+                                                                 └──────────────────────────┘
 ```
 
-Request flow example: the Browse page calls `GET /api/users?search=guitar`. The `protect`
-middleware verifies the JWT and loads the current user, the validator checks the query
-params, the controller builds a Mongoose filter (excluding self, regex search across name/
-college/skills, optional category), and the response is `{ success, count, users }`.
-Any thrown `ApiError` is formatted by the central error handler.
+Key flows:
+
+- **Matching** — `GET /api/users?sort=match` computes each student's match % against the
+  current user (`server/src/utils/matching.js`), then filters/sorts/paginates.
+- **Chat authorisation** — `chatService.assertCanChat` requires an accepted/completed
+  exchange between the pair; it guards the REST endpoints and the `message:send` socket
+  event, so the rule cannot be bypassed from the client.
+- **Notifications** — domain events call `notificationService.notify`, which persists a
+  notification and pushes `notification:new` to the recipient's socket room if online.
+- **Presence** — the socket layer tracks connected user ids and broadcasts
+  `presence:update`; clients also receive a `presence:list` snapshot on connect.
 
 ### Data models
 
-- **User** — `name`, `email` (unique), `password` (bcrypt hash, never returned by the API),
-  `college`, `bio`, `skillsOffered[]`, `skillsWanted[]` (each `{ name, category, level }`),
-  timestamps.
-- **ExchangeRequest** — `from` (User ref), `to` (User ref), `offeredSkill`, `wantedSkill`,
-  `message`, `status` (`pending | accepted | rejected | cancelled`), timestamps.
+- **User** — name, email (unique), password hash (never returned), college, bio,
+  experience, avatarUrl, socialLinks, skillsOffered/skillsWanted
+  (`{ name, category, level }`), averageRating, ratingCount, completedExchangesCount,
+  isEmailVerified + hashed verification/reset token fields.
+- **ExchangeRequest** — from, to, offeredSkill, wantedSkill, message,
+  status (`pending | accepted | rejected | cancelled | completed`), completedAt/By.
+- **Conversation** — participants, unique pairKey, exchangeRequest, lastMessage/At/By.
+- **Message** — conversation, sender, recipient, text, readAt.
+- **Notification** — user, actor, type, title, body, link, isRead.
+- **Review** — exchangeRequest, reviewer, reviewee, rating (1–5), comment;
+  unique per (exchangeRequest, reviewer).
 
 ## Folder structure
 
 ```
 skillswap-mern/
-├── client/                  # React frontend (Vite)
-│   └── src/
-│       ├── components/      # Navbar, UserCard, SkillTag, SkillInput, ProtectedRoute
-│       ├── context/         # AuthContext, ToastContext
-│       ├── pages/           # Landing, Login, Register, Browse, Dashboard, Profile
-│       ├── services/        # api.js — fetch wrapper + endpoint helpers
-│       ├── App.jsx          # Route definitions
-│       └── index.css        # Design system / styles
-├── server/                  # Express backend
+├── client/                      # React frontend (Vite)
 │   ├── src/
-│   │   ├── config/          # db.js — MongoDB connection
-│   │   ├── controllers/     # auth, user, request business logic
-│   │   ├── middleware/      # auth (JWT), validate, errorHandler
-│   │   ├── models/          # User, ExchangeRequest (Mongoose schemas)
-│   │   ├── routes/          # authRoutes, userRoutes, requestRoutes
-│   │   ├── utils/           # ApiError, asyncHandler, generateToken
-│   │   ├── app.js           # Express app (exported for tests)
-│   │   ├── server.js        # Entry point: connect DB + listen
-│   │   └── seed.js          # Demo data seeder
-│   └── tests/               # API integration tests
-├── docs/screenshots/        # Screenshots for this README
+│   │   ├── components/          # Navbar, UserCard, Avatar, StarRating, NotificationBell,
+│   │   │                        #   SkillTag, SkillInput, StatusBadge, ReviewForm, ProtectedRoute
+│   │   ├── context/             # AuthContext, SocketContext, ToastContext
+│   │   ├── pages/               # Landing, Login, Register, Forgot/ResetPassword, VerifyEmail,
+│   │   │                        #   Browse, Dashboard, Profile, StudentProfile, Chat, Notifications
+│   │   ├── services/            # api.js (fetch wrapper), socket.js (Socket.IO client)
+│   │   ├── test/                # Vitest + React Testing Library tests
+│   │   ├── App.jsx              # Route definitions
+│   │   └── index.css            # Design system / styles
+│   ├── Dockerfile · nginx.conf · vercel.json · netlify.toml
+├── server/                      # Express + Socket.IO backend
+│   ├── src/
+│   │   ├── config/              # db.js — MongoDB connection
+│   │   ├── controllers/         # auth, user, request, chat, notification, review
+│   │   ├── docs/                # openapi.js — OpenAPI spec for /api/docs
+│   │   ├── middleware/          # auth, validate, skillValidation, upload, rateLimit, errorHandler
+│   │   ├── models/              # User, ExchangeRequest, Conversation, Message, Notification, Review
+│   │   ├── routes/              # auth, user, request, chat, notification, review routes
+│   │   ├── services/            # chatService, notificationService, mailer
+│   │   ├── utils/               # ApiError, asyncHandler, generateToken, matching, profile, tokens
+│   │   ├── realtime.js          # Socket.IO server: JWT handshake, presence, emitToUser
+│   │   ├── app.js               # Express app (exported for tests)
+│   │   ├── server.js            # Entry point: HTTP server + Socket.IO + DB
+│   │   └── seed.js              # Demo data seeder
+│   ├── tests/                   # api.test.js, features.test.js
+│   └── Dockerfile
+├── docker-compose.yml           # mongo + server + client
+├── render.yaml                  # Render blueprint for the API
+├── docs/screenshots/            # Screenshots for this README
 └── README.md
 ```
 
@@ -140,19 +202,27 @@ cp client/.env.example client/.env
 
 `server/.env`:
 
-| Variable         | Description                                   | Example |
-|------------------|-----------------------------------------------|---------|
-| `PORT`           | API port                                      | `5000` |
-| `MONGO_URI`      | MongoDB connection string                     | `mongodb://127.0.0.1:27017/skillswap` |
-| `JWT_SECRET`     | Secret used to sign JWTs (use a long random value) | `replace_with_a_long_random_secret` |
-| `JWT_EXPIRES_IN` | Token lifetime                                | `7d` |
-| `CLIENT_ORIGIN`  | Allowed CORS origin                           | `http://localhost:5173` |
+| Variable | Description | Example |
+|---|---|---|
+| `PORT` | API port | `5000` |
+| `MONGO_URI` | MongoDB connection string | `mongodb://127.0.0.1:27017/skillswap` |
+| `JWT_SECRET` | Secret used to sign JWTs (long random value) | `replace_with_a_long_random_secret` |
+| `JWT_EXPIRES_IN` | Token lifetime | `7d` |
+| `CLIENT_ORIGIN` | Allowed CORS origin(s), comma-separated; also used in email links | `http://localhost:5173` |
+| `API_RATE_LIMIT` / `AUTH_RATE_LIMIT` | Optional: requests per 15 min (defaults 300 / 30) | `300` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Optional SMTP for real verification/reset emails. Without them, email links are logged to the server console (dev mode) | — |
 
 `client/.env`:
 
-| Variable       | Description        | Example |
-|----------------|--------------------|---------|
+| Variable | Description | Example |
+|---|---|---|
 | `VITE_API_URL` | Base URL of the API | `http://localhost:5000/api` |
+| `VITE_SOCKET_URL` | Socket.IO origin (defaults to the API origin) | `http://localhost:5000` |
+
+**Email verification behaviour:** unverified users *can* log in, but see a verification
+banner with a resend button on the dashboard, and verification counts toward profile
+completion. In dev mode (no SMTP), open the server console to copy the verification /
+reset link.
 
 ### 3. Seed demo data (recommended)
 
@@ -160,35 +230,30 @@ cp client/.env.example client/.env
 npm run seed
 ```
 
-This creates 7 demo students and 2 sample exchange requests.
+Creates 8 demo students, pending/accepted/completed exchanges, reviews, a sample chat
+and notifications.
 
 **Demo login**
 
 | Email | Password |
-|-------|----------|
+|---|---|
 | `demo@skillswap.dev` | `Demo@123` |
 
-All seeded accounts (`aarav@`, `priya@`, `kabir@`, `ananya@`, `rohan@`, `sneha@skillswap.dev`)
-use the same password, `Demo@123`, so you can log in as the other side of a request and
-accept/reject it.
+All seeded accounts (`aarav@`, `priya@`, `kabir@`, `ananya@`, `rohan@`, `sneha@`,
+`meera@skillswap.dev`) use the same password, so you can log in as the other side of a
+request, chat, complete an exchange and review it.
 
 ### 4. Run the application
 
-Both together (from the project root):
-
 ```bash
-npm run dev
+npm run dev                   # API + Socket.IO :5000, web :5173
+# or separately:
+npm run dev --prefix server
+npm run dev --prefix client
 ```
 
-Or separately:
-
-```bash
-npm run dev --prefix server   # API  → http://localhost:5000
-npm run dev --prefix client   # Web  → http://localhost:5173
-```
-
-Open <http://localhost:5173>, log in with the demo account, browse students, and propose
-a swap. The API health check is at <http://localhost:5000/api/health>.
+Open <http://localhost:5173>. Health check: <http://localhost:5000/api/health> ·
+Interactive API docs: <http://localhost:5000/api/docs>
 
 ### Production build (frontend)
 
@@ -196,44 +261,103 @@ a swap. The API health check is at <http://localhost:5000/api/health>.
 npm run build                 # outputs client/dist
 ```
 
+### Docker (optional)
+
+```bash
+docker compose up --build     # mongo + API (:5000) + web (:5173)
+```
+
 ## API endpoints
 
+Full interactive documentation (OpenAPI/Swagger) is served at **`/api/docs`**
+(machine-readable spec at `/api/docs.json`). Summary:
+
 All responses are JSON: `{ success: true, ... }` on success and
-`{ success: false, message, errors? }` on failure. Protected endpoints require the header
+`{ success: false, message, errors? }` on failure. Protected endpoints require
 `Authorization: Bearer <token>`.
 
 | Method | Endpoint | Auth | Description |
-|--------|----------|------|-------------|
-| GET    | `/api/health` | No | Health check |
-| POST   | `/api/auth/register` | No | Register (name, email, password, college, skills) → JWT |
-| POST   | `/api/auth/login` | No | Login → JWT |
-| GET    | `/api/auth/me` | Yes | Current user's profile |
-| GET    | `/api/users?search=&category=` | Yes | Browse/search/filter other students |
-| GET    | `/api/users/:id` | Yes | One student's profile |
-| PUT    | `/api/users/me` | Yes | Update own profile & skills |
-| POST   | `/api/requests` | Yes | Create exchange request `{ to, offeredSkill, wantedSkill, message }` |
-| GET    | `/api/requests?box=sent\|received` | Yes | List requests (default: both) |
-| PATCH  | `/api/requests/:id` | Yes | Update status `{ status: accepted \| rejected \| cancelled }` |
+|---|---|---|---|
+| GET | `/api/health` | No | Health check |
+| POST | `/api/auth/register` | No | Register → JWT (sends verification email) |
+| POST | `/api/auth/login` | No | Login → JWT |
+| GET | `/api/auth/me` | Yes | Current user (incl. profile completion) |
+| POST | `/api/auth/verify-email` | No | Verify email `{ token }` |
+| POST | `/api/auth/resend-verification` | Yes | Resend verification email |
+| POST | `/api/auth/forgot-password` | No | Request reset link (generic response) |
+| POST | `/api/auth/reset-password` | No | Reset password `{ token, password }` |
+| GET | `/api/users?search=&category=&sort=&minMatch=&page=&limit=` | Yes | Browse students with match %, pagination |
+| GET | `/api/users/recommendations?limit=` | Yes | Recommended partners by match % |
+| GET | `/api/users/:id` | Yes | One student (match %, rating, social links) |
+| PUT | `/api/users/me` | Yes | Update profile, experience, social links, skills |
+| POST | `/api/users/me/avatar` | Yes | Upload avatar (multipart `avatar`, PNG/JPG/WebP, ≤2 MB) |
+| POST | `/api/requests` | Yes | Create exchange request |
+| GET | `/api/requests?box=sent\|received&status=` | Yes | List requests |
+| PATCH | `/api/requests/:id` | Yes | `{ status: accepted \| rejected \| cancelled \| completed }` |
+| GET | `/api/chat/partners` | Yes | Chat-eligible partners + online status |
+| GET | `/api/chat/conversations` | Yes | Conversations with unread counts |
+| GET | `/api/chat/conversations/:id/messages` | Yes | Message history (marks read) |
+| PATCH | `/api/chat/conversations/:id/read` | Yes | Mark conversation read |
+| GET | `/api/chat/with/:userId` | Yes | Messages with a partner (403 until accepted) |
+| POST | `/api/chat/messages` | Yes | Send message (REST fallback) |
+| GET | `/api/notifications?page=&limit=&unreadOnly=` | Yes | Notification history + unread count |
+| PATCH | `/api/notifications/:id/read` | Yes | Mark one notification read |
+| PATCH | `/api/notifications/read-all` | Yes | Mark all notifications read |
+| POST | `/api/reviews` | Yes | Rate/review a completed exchange (once per party) |
+| GET | `/api/reviews/user/:id` | Yes | Reviews + average rating + verified count |
+
+**Socket.IO events** (JWT in handshake `auth.token`): client → server
+`message:send` (with ack), `message:read`, `typing`; server → client `message:new`,
+`notification:new`, `presence:list`, `presence:update`, `typing`.
 
 ## Testing
 
-API integration tests live in `server/tests/api.test.js`. They run against an in-memory
-MongoDB (`mongodb-memory-server`), so no local database is needed. (The first run
-downloads a MongoDB binary for the in-memory server.)
-
 ```bash
-npm test            # from project root, or: npm test --prefix server
+npm test              # backend + frontend
+npm run test:server   # API/socket integration tests only
+npm run test:client   # Vitest component/page tests only
 ```
 
-Covered: health check, registration (success, validation errors, duplicate email),
-login (success/failure), protected-route rejection (missing/invalid token),
-browse + search + category filter, the full request lifecycle
-(create → duplicate blocked → sender cannot self-accept → recipient accepts → decided
-request locked), profile update + validation, and JSON 404s.
+- **Backend** (`server/tests/`): integration tests against an in-memory MongoDB
+  (`mongodb-memory-server`; first run downloads a MongoDB binary). Covered: health,
+  register/login/validation/duplicate email, protected routes, browse/search/filter,
+  request lifecycle, matching score, pagination + min-match, recommendations, profile
+  completion + social links, avatar upload validation, email verification, forgot/reset
+  password (incl. no user enumeration), chat authorisation before/after acceptance,
+  notifications creation + mark-read, complete → review rules + rating aggregates, rate
+  limiting, Swagger docs, and Socket.IO handshake rejection + real-time chat round-trip.
+- **Frontend** (`client/src/test/`): Vitest + React Testing Library — student card
+  (match/rating/verified/social/initials, swap form), login validation + error handling,
+  browse pagination + search/category filters, notification bell unread badge + dropdown.
 
-Manual testing performed: registered and logged in as seeded users, searched by skill
-and category, sent/accepted/rejected/cancelled requests from both sides, edited profile
-skills, and verified error messages for invalid input and duplicate requests.
+Manual testing performed: seeded demo flows end to end — login, matched browse,
+propose/accept/complete exchanges, real-time chat between two accounts, notifications,
+reviews, avatar upload, verification/reset links from the dev mailer log, and error
+cases (invalid input, duplicate requests, chatting before acceptance).
+
+## Deployment
+
+The app is deployment-ready; deploying needs your own accounts (nothing is deployed
+automatically from this repo). Recommended free-tier story:
+
+1. **Database — MongoDB Atlas:** create a free cluster, a database user, allow network
+   access, and copy the connection string.
+2. **API — Render:** New → Blueprint → select this repo (`render.yaml` is included), then
+   set `MONGO_URI` (Atlas string) and `CLIENT_ORIGIN` (your frontend URL) in the
+   dashboard. `JWT_SECRET` is generated for you. Health check: `/api/health`.
+   Note: avatar uploads use local disk, which is ephemeral on Render's free tier — see
+   Limitations.
+3. **Client — Vercel (or Netlify):** import the repo, set root directory to `client`,
+   and set env vars `VITE_API_URL=https://<your-api>.onrender.com/api` and
+   `VITE_SOCKET_URL=https://<your-api>.onrender.com`. `client/vercel.json` /
+   `client/netlify.toml` handle SPA routing. After deploying, update the API's
+   `CLIENT_ORIGIN` to the frontend URL and redeploy the API.
+4. **Seed (optional):** run `MONGO_URI=<atlas-uri> npm run seed --prefix server` locally
+   once to load demo data into Atlas.
+5. **Email (optional):** set the `SMTP_*` env vars on Render for real
+   verification/reset emails; without them links are logged to the Render log stream.
+
+Alternative: `docker compose up --build` runs mongo + API + client anywhere Docker runs.
 
 ## Screenshots
 
@@ -241,29 +365,41 @@ skills, and verified error messages for invalid input and duplicate requests.
      with these filenames, then delete this comment. The image links below
      will then render on GitHub. -->
 
-| Landing page | Browse students |
+| Landing page | Explore students (match %) |
 |---|---|
-| ![Landing page](docs/screenshots/landing.png) | ![Browse students](docs/screenshots/browse.png) |
+| ![Landing page](docs/screenshots/landing.png) | ![Explore students](docs/screenshots/browse.png) |
 
-| Dashboard (requests) | Profile |
+| Dashboard (stats + requests) | Profile (completion + avatar) |
 |---|---|
 | ![Dashboard](docs/screenshots/dashboard.png) | ![Profile](docs/screenshots/profile.png) |
 
+| Real-time chat | Notifications |
+|---|---|
+| ![Chat](docs/screenshots/chat.png) | ![Notifications](docs/screenshots/notifications.png) |
+
 How to capture: run `npm run seed` and `npm run dev`, open http://localhost:5173,
-log in as the demo user, and screenshot the Landing, Browse, Dashboard and Profile pages
-into `docs/screenshots/` as `landing.png`, `browse.png`, `dashboard.png`, `profile.png`.
+log in as the demo user, and screenshot the Landing, Explore, Dashboard, Profile, Chat
+and Notifications pages into `docs/screenshots/` as `landing.png`, `browse.png`,
+`dashboard.png`, `profile.png`, `chat.png`, `notifications.png`.
 
 ## Known limitations
 
-- No real-time chat — after a request is accepted, students coordinate via the email shown
-  on the dashboard.
-- No email verification or password-reset flow.
-- Search is regex-based (fine at this scale; a text index / Atlas Search would be the next
-  step), and browse results are capped at 100 without pagination.
-- JWTs are stored in `localStorage`; an httpOnly-cookie flow would be more hardened for
-  production.
-- No image uploads/avatars (initials are shown instead) and no ratings/reviews yet.
-- The API is not rate-limited.
+- **Avatar storage is local disk** (`server/uploads/`). On hosts with ephemeral
+  filesystems (e.g. Render free tier) uploaded avatars are lost on redeploy; production
+  would use object storage (S3/Cloudinary). The Docker setup persists them in a volume.
+- **Email needs SMTP config for real delivery.** Without `SMTP_*` env vars the mailer
+  logs verification/reset links to the server console (dev/demo mode) instead of sending.
+- **Unverified users can log in** (with a dashboard banner + resend). This is a
+  deliberate UX choice for a student platform; blocking login would be a one-line change
+  in the login controller.
+- **Matching is exact skill-name overlap** (case-insensitive), computed in memory before
+  pagination — simple and explainable, fine at campus scale; synonyms/levels and a
+  database-side ranking would be the next step.
+- **JWTs are stored in `localStorage`**; an httpOnly-cookie flow would be more hardened
+  for production. Presence is in-memory per server instance (multi-instance deployment
+  would need the Socket.IO Redis adapter).
+- Search is regex-based with a text index available; Atlas Search would be the next step
+  at larger scale.
 
 ## AI development experience — Code0
 
@@ -280,11 +416,12 @@ use of the **Code0 VS Code extension**
 
 - **Prompt to Code0:** "In `client/src/components/UserCard.jsx`, explain how the
   propose-a-swap form works, then generate a small `StatusBadge` component that renders a
-  coloured pill for pending/accepted/rejected/cancelled, matching the existing CSS classes
-  in `index.css`. Use it in `client/src/pages/Dashboard.jsx` instead of the inline span."
+  coloured pill for pending/accepted/rejected/cancelled/completed, matching the existing
+  CSS classes in `index.css`. Use it in `client/src/pages/Dashboard.jsx` instead of the
+  inline span."
 - **How it helped:** _[fill in after running]_
 - **What I independently verified:** _[e.g. checked the component props, ran the client,
-  confirmed all four statuses render with the right colours]_
+  confirmed all five statuses render with the right colours]_
 - **Outcome:** _[fill in]_
 
 ### Task 2 — API debugging (backend)

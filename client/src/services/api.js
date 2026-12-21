@@ -1,20 +1,23 @@
 const BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+export const API_ORIGIN = BASE.replace(/\/api\/?$/, '');
+export const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || API_ORIGIN;
 
-// Small fetch wrapper: attaches the JWT, parses JSON, throws readable errors.
-async function api(path, { method = 'GET', body, auth = true } = {}) {
-  const headers = { 'Content-Type': 'application/json' };
+// Avatar paths are stored relative (/uploads/...); resolve against the API origin.
+export const resolveAvatar = (url) => (!url ? '' : url.startsWith('http') ? url : `${API_ORIGIN}${url}`);
+
+async function api(path, { method='GET', body, auth=true, formData } = {}) {
+  const headers = {};
+  if (!formData) headers['Content-Type'] = 'application/json';
   const token = localStorage.getItem('skillswap_token');
   if (auth && token) headers.Authorization = `Bearer ${token}`;
-
   let res;
   try {
     res = await fetch(`${BASE}${path}`, {
-      method,
-      headers,
-      body: body ? JSON.stringify(body) : undefined,
+      method, headers,
+      body: formData || (body ? JSON.stringify(body) : undefined),
     });
   } catch {
-    throw new Error('Cannot reach the server. Is the API running on port 5000?');
+    throw new Error('Cannot reach the server. Is the API running?');
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -25,24 +28,50 @@ async function api(path, { method = 'GET', body, auth = true } = {}) {
 }
 
 export const authApi = {
-  register: (payload) => api('/auth/register', { method: 'POST', body: payload, auth: false }),
-  login: (payload) => api('/auth/login', { method: 'POST', body: payload, auth: false }),
+  register: (payload) => api('/auth/register', { method:'POST', body:payload, auth:false }),
+  login: (payload) => api('/auth/login', { method:'POST', body:payload, auth:false }),
   me: () => api('/auth/me'),
+  verifyEmail: (token) => api('/auth/verify-email', { method:'POST', body:{token}, auth:false }),
+  resendVerification: () => api('/auth/resend-verification', { method:'POST' }),
+  forgotPassword: (email) => api('/auth/forgot-password', { method:'POST', body:{email}, auth:false }),
+  resetPassword: (token, password) => api('/auth/reset-password', { method:'POST', body:{token,password}, auth:false }),
 };
 export const usersApi = {
-  browse: ({ search = '', category = '' } = {}) => {
-    const params = new URLSearchParams();
+  browse: ({ search='', category='', page=1, limit=9, sort='match', minMatch=0 } = {}) => {
+    const params = new URLSearchParams({ page, limit, sort });
     if (search) params.set('search', search);
     if (category) params.set('category', category);
-    const qs = params.toString();
-    return api(`/users${qs ? `?${qs}` : ''}`);
+    if (minMatch) params.set('minMatch', minMatch);
+    return api(`/users?${params.toString()}`);
   },
-  updateProfile: (payload) => api('/users/me', { method: 'PUT', body: payload }),
+  recommendations: (limit=6) => api(`/users/recommendations?limit=${limit}`),
+  get: (id) => api(`/users/${id}`),
+  updateProfile: (payload) => api('/users/me', { method:'PUT', body:payload }),
+  uploadAvatar: (file) => {
+    const formData = new FormData();
+    formData.append('avatar', file);
+    return api('/users/me/avatar', { method:'POST', formData });
+  },
 };
 export const requestsApi = {
-  create: (payload) => api('/requests', { method: 'POST', body: payload }),
+  create: (payload) => api('/requests', { method:'POST', body:payload }),
   list: (box) => api(`/requests${box ? `?box=${box}` : ''}`),
-  updateStatus: (id, status) => api(`/requests/${id}`, { method: 'PATCH', body: { status } }),
+  updateStatus: (id, status) => api(`/requests/${id}`, { method:'PATCH', body:{status} }),
 };
-
-export const CATEGORIES = ['Programming', 'Design', 'Music', 'Languages', 'Academics', 'Sports', 'Business', 'Other'];
+export const chatApi = {
+  partners: () => api('/chat/partners'),
+  conversations: () => api('/chat/conversations'),
+  messagesWith: (userId) => api(`/chat/with/${userId}`),
+  send: (recipientId, text) => api('/chat/messages', { method:'POST', body:{recipientId,text} }),
+  markRead: (conversationId) => api(`/chat/conversations/${conversationId}/read`, { method:'PATCH' }),
+};
+export const notificationsApi = {
+  list: (page=1, limit=20) => api(`/notifications?page=${page}&limit=${limit}`),
+  markRead: (id) => api(`/notifications/${id}/read`, { method:'PATCH' }),
+  markAllRead: () => api('/notifications/read-all', { method:'PATCH' }),
+};
+export const reviewsApi = {
+  create: (payload) => api('/reviews', { method:'POST', body:payload }),
+  forUser: (id) => api(`/reviews/user/${id}`),
+};
+export const CATEGORIES = ['Programming','Design','Music','Languages','Academics','Sports','Business','Other'];

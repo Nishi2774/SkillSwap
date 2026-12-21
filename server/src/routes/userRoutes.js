@@ -1,39 +1,30 @@
-const express = require('express');
-const { body, query } = require('express-validator');
-const { browseUsers, getUser, updateProfile } = require('../controllers/userController');
-const { protect } = require('../middleware/auth');
-const validate = require('../middleware/validate');
-const User = require('../models/User');
-
-const router = express.Router();
+const express=require('express');
+const {body,query}=require('express-validator');
+const c=require('../controllers/userController');
+const {protect}=require('../middleware/auth');
+const validate=require('../middleware/validate');
+const {skillArray,optionalUrl}=require('../middleware/skillValidation');
+const {uploadAvatar}=require('../middleware/upload');
+const User=require('../models/User');
+const router=express.Router();
 router.use(protect);
-
-router.get(
-  '/',
-  [
-    query('search').optional().isString().trim(),
-    query('category').optional().isIn(['', ...User.CATEGORIES]).withMessage('Invalid category'),
-  ],
-  validate,
-  browseUsers
-);
-
-router.put(
-  '/me',
-  [
-    body('name').optional().trim().isLength({ min: 2 }).withMessage('Name must be at least 2 characters'),
-    body('college').optional().isString().trim(),
-    body('bio').optional().isString().trim().isLength({ max: 400 }).withMessage('Bio is too long'),
-    body('skillsOffered').optional().isArray(),
-    body('skillsWanted').optional().isArray(),
-    body('skillsOffered.*.name').optional().isString().trim().notEmpty(),
-    body('skillsWanted.*.name').optional().isString().trim().notEmpty(),
-    body('skillsOffered.*.category').optional().isIn(User.CATEGORIES).withMessage('Invalid skill category'),
-    body('skillsWanted.*.category').optional().isIn(User.CATEGORIES).withMessage('Invalid skill category'),
-  ],
-  validate,
-  updateProfile
-);
-
-router.get('/:id', getUser);
-module.exports = router;
+router.get('/',[
+  query('search').optional().isString().trim(),
+  query('category').optional().isIn(['',...User.CATEGORIES]).withMessage('Invalid category'),
+  query('sort').optional().isIn(['match','newest','rating']).withMessage('Invalid sort'),
+  query('page').optional().isInt({min:1}).withMessage('page must be a positive integer'),
+  query('limit').optional().isInt({min:1,max:50}).withMessage('limit must be between 1 and 50'),
+  query('minMatch').optional().isInt({min:0,max:100}).withMessage('minMatch must be between 0 and 100'),
+],validate,c.browseUsers);
+router.get('/recommendations',c.recommendations);
+router.put('/me',[
+  body('name').optional().trim().isLength({min:2}).withMessage('Name must be at least 2 characters'),
+  body('college').optional().isString().trim(),
+  body('bio').optional().isString().trim().isLength({max:400}).withMessage('Bio is too long'),
+  body('experience').optional().isString().trim().isLength({max:200}),
+  optionalUrl('socialLinks.github'),optionalUrl('socialLinks.linkedin'),optionalUrl('socialLinks.portfolio'),
+  ...skillArray('skillsOffered'),...skillArray('skillsWanted'),
+],validate,c.updateProfile);
+router.post('/me/avatar',uploadAvatar,c.uploadAvatar);
+router.get('/:id',c.getUser);
+module.exports=router;

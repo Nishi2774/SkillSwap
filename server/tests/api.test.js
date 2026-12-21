@@ -23,7 +23,7 @@ const userB = {
 };
 
 before(async () => {
-  mongo = await MongoMemoryServer.create();
+  mongo = await MongoMemoryServer.create({ instance: { args: ['--wiredTigerCacheSizeGB', '0.25'] } });
   await mongoose.connect(mongo.getUri());
 });
 after(async () => {

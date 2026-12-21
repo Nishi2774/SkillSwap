@@ -1,0 +1,22 @@
+# Render blueprint for the SkillSwap API (free tier).
+# Deploy: Render dashboard -> New -> Blueprint -> pick this repo.
+# Then set MONGO_URI (MongoDB Atlas) and CLIENT_ORIGIN (your Vercel URL) in the dashboard.
+services:
+  - type: web
+    name: skillswap-api
+    runtime: node
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: CLIENT_ORIGIN
+        sync: false
