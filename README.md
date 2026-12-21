@@ -64,6 +64,14 @@ gives the exchange a complete workflow: match → request → accept → chat �
   recommended partners and request management; polished login/register onboarding;
   responsive layout, loading/empty states, toasts and inline form errors.
 
+- Consistent design system (colour/spacing/typography tokens) across landing,
+  dashboard, cards, navigation, profiles, chat and auth; fully responsive —
+  collapsible mobile nav, stacked cards, chat list ↔ conversation views on phones,
+  44px tap targets, no horizontal scrolling.
+- Trust & usability: verified-swap badges (only from mutually confirmed completions),
+  confirmation dialogs before reject/cancel/complete/remove-photo, clear empty states
+  with next actions, loading skeletons, and human-readable error messages.
+
 ### Technical
 - **Pagination** on the students API, **rate limiting** (`express-rate-limit` on auth +
   general API, relaxed under tests), **image-upload validation**, **API documentation**
@@ -211,6 +219,15 @@ cp client/.env.example client/.env
 | `CLIENT_ORIGIN` | Allowed CORS origin(s), comma-separated; also used in email links | `http://localhost:5173` |
 | `API_RATE_LIMIT` / `AUTH_RATE_LIMIT` | Optional: requests per 15 min (defaults 300 / 30) | `300` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Optional SMTP for real verification/reset emails. Without them, email links are logged to the server console (dev mode) | — |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Optional persistent avatar storage. When all three are set, avatars upload to Cloudinary (signed REST upload) and survive redeploys; otherwise local disk (`server/uploads/`) is used | — |
+
+> 🔐 **Security — never commit or share `.env`.** Only `.env.example` files (placeholders)
+> belong in git. `.gitignore` covers `.env` and `.env.*` (except examples), and
+> `npm run check:secrets` fails if a real `.env` is tracked or staged — run it before
+> every push. If a `.env` was ever included in a shared ZIP/repo, treat its `JWT_SECRET`
+> as compromised: rotate it (generate a new long random value) everywhere it was used.
+> The local secret for this project has been rotated; production platforms should
+> generate their own (Render does this automatically via `render.yaml`).
 
 `client/.env`:
 
@@ -264,8 +281,10 @@ npm run build                 # outputs client/dist
 ### Docker (optional)
 
 ```bash
-docker compose up --build     # mongo + API (:5000) + web (:5173)
+JWT_SECRET=$(openssl rand -hex 32) docker compose up --build   # mongo + API (:5000) + web (:5173)
 ```
+
+Docker Compose refuses to start without `JWT_SECRET` set — no secret is hardcoded.
 
 ## API endpoints
 
@@ -328,7 +347,17 @@ npm run test:client   # Vitest component/page tests only
   limiting, Swagger docs, and Socket.IO handshake rejection + real-time chat round-trip.
 - **Frontend** (`client/src/test/`): Vitest + React Testing Library — student card
   (match/rating/verified/social/initials, swap form), login validation + error handling,
-  browse pagination + search/category filters, notification bell unread badge + dropdown.
+  browse pagination + search/category filters, notification bell unread badge + dropdown,
+  confirmation dialog, empty states and verified-swap badge.
+
+**Clean-clone test run:** `npm install && npm run install:all && npm test`.
+Notes: the backend suite uses `mongodb-memory-server`, which downloads a MongoDB
+binary on first run (needs internet once; it is then cached under
+`node_modules/.cache/mongodb-memory-server` — if a download is interrupted, delete
+that cache folder and re-run). Tests run sequentially (`--test-concurrency=1`) because
+parallel in-memory MongoDB instances are memory-heavy on small machines. Nothing in
+the test setup depends on executable bits, so tests also work from an extracted ZIP
+after a fresh `npm install` (never run tests from archived `node_modules`).
 
 Manual testing performed: seeded demo flows end to end — login, matched browse,
 propose/accept/complete exchanges, real-time chat between two accounts, notifications,
@@ -337,27 +366,48 @@ cases (invalid input, duplicate requests, chatting before acceptance).
 
 ## Deployment
 
-The app is deployment-ready; deploying needs your own accounts (nothing is deployed
-automatically from this repo). Recommended free-tier story:
+The app is deployment-ready; actually deploying needs your own accounts (nothing is
+deployed automatically from this repo). Recommended free-tier story, click by click:
 
-1. **Database — MongoDB Atlas:** create a free cluster, a database user, allow network
-   access, and copy the connection string.
-2. **API — Render:** New → Blueprint → select this repo (`render.yaml` is included), then
-   set `MONGO_URI` (Atlas string) and `CLIENT_ORIGIN` (your frontend URL) in the
-   dashboard. `JWT_SECRET` is generated for you. Health check: `/api/health`.
-   Note: avatar uploads use local disk, which is ephemeral on Render's free tier — see
-   Limitations.
-3. **Client — Vercel (or Netlify):** import the repo, set root directory to `client`,
-   and set env vars `VITE_API_URL=https://<your-api>.onrender.com/api` and
-   `VITE_SOCKET_URL=https://<your-api>.onrender.com`. `client/vercel.json` /
-   `client/netlify.toml` handle SPA routing. After deploying, update the API's
-   `CLIENT_ORIGIN` to the frontend URL and redeploy the API.
-4. **Seed (optional):** run `MONGO_URI=<atlas-uri> npm run seed --prefix server` locally
-   once to load demo data into Atlas.
-5. **Email (optional):** set the `SMTP_*` env vars on Render for real
-   verification/reset emails; without them links are logged to the Render log stream.
+1. **Database — MongoDB Atlas** (mongodb.com/atlas): create a free M0 cluster →
+   *Database Access* → add a user with a strong password → *Network Access* → allow
+   `0.0.0.0/0` (or Render's IPs) → *Connect → Drivers* → copy the
+   `mongodb+srv://...` connection string and add `/skillswap` before the `?`.
+2. **Avatar storage — Cloudinary** (cloudinary.com, free tier): sign up → Dashboard
+   shows **Cloud Name**, **API Key** and **API Secret**. You will paste these into
+   Render in step 3. This makes profile photos persistent across redeploys.
+3. **API — Render** (render.com): *New → Blueprint* → select this repo (`render.yaml`
+   is included). When prompted, set `MONGO_URI` (Atlas string), `CLIENT_ORIGIN`
+   (temporarily `http://localhost:5173`, updated in step 5), the three
+   `CLOUDINARY_*` values, and optionally `SMTP_*` / `MAIL_FROM` for real emails.
+   `JWT_SECRET` is generated for you — never reuse a local/dev secret in production.
+   Health check: `https://<your-api>.onrender.com/api/health`.
+4. **Client — Vercel** (vercel.com; Netlify works the same): *Add New → Project* →
+   import this repo → set **Root Directory** to `client` → env vars
+   `VITE_API_URL=https://<your-api>.onrender.com/api` and
+   `VITE_SOCKET_URL=https://<your-api>.onrender.com` → Deploy.
+   `client/vercel.json` / `client/netlify.toml` handle SPA routing.
+5. **Wire CORS:** back in Render, set `CLIENT_ORIGIN` to your exact Vercel URL
+   (e.g. `https://skillswap.vercel.app`, no trailing slash; comma-separate multiple
+   origins) and redeploy the API. This one variable controls REST CORS, Socket.IO
+   CORS and email links.
+6. **Seed (optional):** `MONGO_URI=<atlas-uri> npm run seed --prefix server` once,
+   locally, to load demo data into Atlas.
+7. **Email (optional but recommended):** set `SMTP_HOST/PORT/USER/PASS` + `MAIL_FROM`
+   on Render (e.g. Gmail with an App Password, or Brevo/Mailtrap free tiers). Without
+   them, verification/reset links are only logged in Render's log stream.
 
-Alternative: `docker compose up --build` runs mongo + API + client anywhere Docker runs.
+**Post-deploy verification checklist**
+
+- [ ] `GET /api/health` returns `{"status":"ok"}` and `/api/docs` loads
+- [ ] Register a new account → verification email arrives (or link in Render logs)
+- [ ] Upload a profile photo → redeploy/restart the API → photo still loads (Cloudinary)
+- [ ] Two accounts: propose → accept → real-time chat + notification arrives live
+- [ ] Complete the swap → review each other → verified badge + rating update
+- [ ] Forgot password → reset link works and old password no longer logs in
+
+Alternative: `docker compose up --build` runs mongo + API + client anywhere Docker
+runs (uploads persist in a Docker volume).
 
 ## Screenshots
 
@@ -384,9 +434,11 @@ and Notifications pages into `docs/screenshots/` as `landing.png`, `browse.png`,
 
 ## Known limitations
 
-- **Avatar storage is local disk** (`server/uploads/`). On hosts with ephemeral
-  filesystems (e.g. Render free tier) uploaded avatars are lost on redeploy; production
-  would use object storage (S3/Cloudinary). The Docker setup persists them in a volume.
+- **Avatar storage:** local disk by default (`server/uploads/`), which is ephemeral on
+  hosts like Render's free tier. Set the three `CLOUDINARY_*` env vars for persistent
+  cloud storage (signed REST upload, no SDK); the Docker setup persists uploads in a
+  volume. The Cloudinary path is unit-tested with a mocked HTTP layer; it has not been
+  run against a live Cloudinary account from this repo.
 - **Email needs SMTP config for real delivery.** Without `SMTP_*` env vars the mailer
   logs verification/reset links to the server console (dev/demo mode) instead of sending.
 - **Unverified users can log in** (with a dashboard banner + resend). This is a

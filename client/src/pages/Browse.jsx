@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { usersApi, CATEGORIES } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import UserCard from '../components/UserCard';
+import EmptyState from '../components/EmptyState';
+import Skeleton from '../components/Skeleton';
 
 export default function Browse() {
   const { user } = useAuth();
@@ -84,12 +86,12 @@ export default function Browse() {
       </div>
 
       {error && <p className="form-error">{error}</p>}
-      {loading ? <p className="muted">Finding your matches…</p>
+      {loading ? <Skeleton rows={3} label="Finding your matches…" />
         : students.length === 0 ? (
-          <div className="card empty-state">
-            <h3>No students match those filters</h3>
-            <p className="muted">Try a different skill, category, or lower the minimum match.</p>
-          </div>
+          <div className="card"><EmptyState icon="🔍" title="No students match those filters"
+            message="Try a different skill or category, or lower the minimum match."
+            actionLabel="Clear all filters"
+            onAction={() => { setSearch(''); setCategory(''); setMinMatch(0); setPage(1); }} /></div>
         ) : (
           <div className="card-grid">
             {students.map((s) => <UserCard key={s._id} student={s} currentUser={user} />)}

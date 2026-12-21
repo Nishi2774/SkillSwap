@@ -9,6 +9,9 @@ import StatusBadge from '../components/StatusBadge';
 import UserCard from '../components/UserCard';
 import ReviewForm from '../components/ReviewForm';
 import StarRating from '../components/StarRating';
+import ConfirmDialog from '../components/ConfirmDialog';
+import EmptyState from '../components/EmptyState';
+import Skeleton from '../components/Skeleton';
 
 export default function Dashboard() {
   const { user, refreshUser } = useAuth();
@@ -19,6 +22,7 @@ export default function Dashboard() {
   const [tab, setTab] = useState('received');
   const [loading, setLoading] = useState(true);
   const [reviewed, setReviewed] = useState({});
+  const [confirm, setConfirm] = useState(null); // {id, status, title, message, label, danger}
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -30,10 +34,19 @@ export default function Dashboard() {
   }, [toast]);
   useEffect(() => { load(); }, [load]);
 
+  const askConfirm = (id, status, otherName) => {
+    const copy = {
+      rejected: [`Reject ${otherName}'s request?`, 'They will be notified. You can still propose a new swap later.', 'Reject request', true],
+      cancelled: ['Cancel your request?', 'The other student will be notified that you withdrew this swap.', 'Cancel request', true],
+      completed: ['Mark this swap complete?', 'Only do this once your sessions are done. You will both be able to leave a review, and it counts as a verified swap.', 'Mark complete', false],
+    }[status];
+    if (!copy) return act(id, status);
+    setConfirm({ id, status, title: copy[0], message: copy[1], label: copy[2], danger: copy[3] });
+  };
   const act = async (id, status) => {
     try {
       await requestsApi.updateStatus(id, status);
-      toast(`Request ${status}`);
+      toast({ accepted:'Request accepted — chat is now unlocked', rejected:'Request rejected', cancelled:'Request cancelled', completed:'Swap marked complete — leave a review below' }[status] || `Request ${status}`);
       await load();
       if (status === 'completed') refreshUser().catch(() => {});
     } catch (err) { toast(err.message, 'error'); }
@@ -113,13 +126,11 @@ export default function Dashboard() {
           <button role="tab" aria-selected={tab === 'sent'} className={tab === 'sent' ? 'active' : ''}
             onClick={() => setTab('sent')}>Sent ({sent.length})</button>
         </div>
-        {loading ? <p className="muted">Loading requests…</p>
+        {loading ? <Skeleton rows={3} label="Loading requests…" />
           : shown.length === 0 ? (
-            <div className="empty-state">
-              <h3>No {tab} requests yet</h3>
-              <p className="muted">{tab === 'sent' ? 'Explore students and propose your first swap.' : 'When students propose a swap, it will appear here.'}</p>
-              <Link className="btn btn-primary" to="/browse">Explore students</Link>
-            </div>
+            <EmptyState icon={tab === 'sent' ? '✉️' : '📥'} title={`No ${tab} requests yet`}
+              message={tab === 'sent' ? 'Explore students and propose your first swap — it takes a minute.' : 'When a student proposes a swap with you, it will appear here.'}
+              actionLabel="Explore students" actionTo="/browse" />
           ) : shown.map((r) => {
             const other = mine(r) ? r.to : r.from;
             return (
@@ -145,22 +156,26 @@ export default function Dashboard() {
                 <div className="request-actions">
                   {r.status === 'pending' && !mine(r) && (
                     <><button className="btn btn-primary btn-small" onClick={() => act(r._id, 'accepted')}>Accept</button>
-                      <button className="btn btn-ghost btn-small" onClick={() => act(r._id, 'rejected')}>Reject</button></>
+                      <button className="btn btn-ghost btn-small" onClick={() => askConfirm(r._id, 'rejected', other.name)}>Reject</button></>
                   )}
                   {r.status === 'pending' && mine(r) && (
-                    <button className="btn btn-ghost btn-small" onClick={() => act(r._id, 'cancelled')}>Cancel</button>
+                    <button className="btn btn-ghost btn-small" onClick={() => askConfirm(r._id, 'cancelled', other.name)}>Cancel</button>
                   )}
                   {(r.status === 'accepted' || r.status === 'completed') && (
                     <Link className="btn btn-primary btn-small" to={`/chat?with=${other._id}`}>Chat</Link>
                   )}
                   {r.status === 'accepted' && (
-                    <button className="btn btn-ghost btn-small" onClick={() => act(r._id, 'completed')}>Mark complete</button>
+                    <button className="btn btn-ghost btn-small" onClick={() => askConfirm(r._id, 'completed', other.name)}>Mark complete</button>
                   )}
                 </div>
               </article>
             );
           })}
       </section>
+      <ConfirmDialog open={Boolean(confirm)} title={confirm?.title} message={confirm?.message}
+        confirmLabel={confirm?.label} danger={confirm?.danger}
+        onCancel={() => setConfirm(null)}
+        onConfirm={() => { const c = confirm; setConfirm(null); act(c.id, c.status); }} />
     </main>
   );
 }

@@ -5,6 +5,8 @@ import { useToast } from '../context/ToastContext';
 import Avatar from '../components/Avatar';
 import SkillInput from '../components/SkillInput';
 import StarRating from '../components/StarRating';
+import ConfirmDialog from '../components/ConfirmDialog';
+import VerifiedBadge from '../components/VerifiedBadge';
 
 export default function Profile() {
   const { user, setUser } = useAuth();
@@ -18,6 +20,7 @@ export default function Profile() {
   const [skillsWanted, setSkillsWanted] = useState(user.skillsWanted?.length ? user.skillsWanted : [{ name:'', category:'Music', level:'Beginner' }]);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const clean = (list) => list.filter((s) => s.name.trim());
   const set = (field) => (e) => setForm({ ...form, [field]:e.target.value });
   const setSocial = (field) => (e) => setForm({ ...form, socialLinks:{ ...form.socialLinks, [field]:e.target.value } });
@@ -35,6 +38,13 @@ export default function Profile() {
       setUser(d.user);
       toast('Profile picture updated');
     } catch (err) { toast(err.message, 'error'); }
+    finally { setUploading(false); }
+  };
+
+  const removeAvatar = async () => {
+    setConfirmDelete(false); setUploading(true);
+    try { const d = await usersApi.deleteAvatar(); setUser(d.user); toast('Profile picture removed'); }
+    catch (err) { toast(err.message, 'error'); }
     finally { setUploading(false); }
   };
 
@@ -59,7 +69,7 @@ export default function Profile() {
           <h2>{user.name}</h2>
           <p className="muted">{user.email} {user.isEmailVerified ? '· ✓ Verified' : '· Email not verified'}</p>
           <StarRating value={user.averageRating || 0} count={user.ratingCount || 0} />
-          <p className="muted small">✓ {user.completedExchangesCount || 0} verified completed swaps</p>
+          <p><VerifiedBadge count={user.completedExchangesCount || 0} /></p>
           <div className="row-between"><span className="small">Profile completion</span><strong>{user.profileCompletion ?? 0}%</strong></div>
           <div className="progress"><span style={{ width:`${user.profileCompletion ?? 0}%` }} /></div>
         </div>
@@ -69,6 +79,9 @@ export default function Profile() {
             {uploading ? 'Uploading…' : 'Upload photo'}
           </button>
           <p className="muted small">PNG, JPG or WebP · max 2MB</p>
+          {user.avatarUrl && (
+            <button className="btn btn-ghost btn-small" disabled={uploading} onClick={() => setConfirmDelete(true)}>Remove photo</button>
+          )}
         </div>
       </section>
 
@@ -88,6 +101,9 @@ export default function Profile() {
         <SkillInput label="Skills I want to learn" skills={skillsWanted} onChange={setSkillsWanted} />
         <button className="btn btn-primary" disabled={busy}>{busy ? 'Saving…' : 'Save profile'}</button>
       </form>
+      <ConfirmDialog open={confirmDelete} title="Remove your profile photo?"
+        message="Your initials will be shown instead. You can upload a new photo any time."
+        confirmLabel="Remove photo" danger onCancel={() => setConfirmDelete(false)} onConfirm={removeAvatar} />
     </main>
   );
 }

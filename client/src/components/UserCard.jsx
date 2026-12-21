@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import Avatar from './Avatar';
 import SkillTag from './SkillTag';
 import StarRating from './StarRating';
+import VerifiedBadge from './VerifiedBadge';
 import { requestsApi } from '../services/api';
 import { useToast } from '../context/ToastContext';
 import { useSocket } from '../context/SocketContext';
@@ -50,7 +51,7 @@ export default function UserCard({ student, currentUser }) {
       {student.bio && <p className="user-bio">{student.bio}</p>}
       {student.experience && <p className="muted small">Experience: {student.experience}</p>}
       <div className="meta-row">
-        <span title="Verified completed exchanges">✓ {student.completedExchangesCount || 0} verified swaps</span>
+        <VerifiedBadge count={student.completedExchangesCount || 0} />
         <span>Profile {student.profileCompletion ?? 0}% complete</span>
       </div>
       <div className="skill-group">

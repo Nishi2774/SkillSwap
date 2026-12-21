@@ -52,6 +52,7 @@ export const usersApi = {
     formData.append('avatar', file);
     return api('/users/me/avatar', { method:'POST', formData });
   },
+  deleteAvatar: () => api('/users/me/avatar', { method:'DELETE' }),
 };
 export const requestsApi = {
   create: (payload) => api('/requests', { method:'POST', body:payload }),

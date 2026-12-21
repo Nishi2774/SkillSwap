@@ -1,10 +1,9 @@
-const fs=require('fs');
-const path=require('path');
 const User=require('../models/User');
 const ApiError=require('../utils/ApiError');
 const asyncHandler=require('../utils/asyncHandler');
 const {computeMatch}=require('../utils/matching');
 const {isOnline}=require('../realtime');
+const storage=require('../services/storage');
 
 const escapeRegex=(s)=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const withMatch=(me,user)=>{
@@ -69,11 +68,18 @@ const updateProfile=asyncHandler(async(req,res)=>{
 const uploadAvatar=asyncHandler(async(req,res)=>{
   if(!req.file) throw new ApiError(400,'Please choose an image to upload');
   const old=req.user.avatarUrl;
-  req.user.avatarUrl=`/uploads/avatars/${req.file.filename}`;
+  req.user.avatarUrl=await storage.saveAvatar(req.file,req.user._id);
   await req.user.save();
-  if(old && old.startsWith('/uploads/')){
-    fs.unlink(path.join(__dirname,'..','..',old),()=>{});
-  }
+  if(old && old!==req.user.avatarUrl) await storage.deleteAvatar(old);
   res.json({success:true,message:'Profile picture updated',user:req.user});
 });
-module.exports={browseUsers,recommendations,getUser,updateProfile,uploadAvatar};
+
+// DELETE /api/users/me/avatar
+const deleteAvatar=asyncHandler(async(req,res)=>{
+  const old=req.user.avatarUrl;
+  req.user.avatarUrl='';
+  await req.user.save();
+  await storage.deleteAvatar(old);
+  res.json({success:true,message:'Profile picture removed',user:req.user});
+});
+module.exports={browseUsers,recommendations,getUser,updateProfile,uploadAvatar,deleteAvatar};

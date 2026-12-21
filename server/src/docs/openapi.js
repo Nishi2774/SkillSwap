@@ -555,6 +555,11 @@ module.exports = {
             }
           }
         }
+      },
+      "delete": {
+        "summary": "Remove profile picture",
+        "responses": { "200": { "description": "Success" }, "401": { "description": "Unauthorised" } },
+        "security": [{ "bearerAuth": [] }]
       }
     },
     "/api/users/{id}": {

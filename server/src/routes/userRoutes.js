@@ -26,5 +26,6 @@ router.put('/me',[
   ...skillArray('skillsOffered'),...skillArray('skillsWanted'),
 ],validate,c.updateProfile);
 router.post('/me/avatar',uploadAvatar,c.uploadAvatar);
+router.delete('/me/avatar',c.deleteAvatar);
 router.get('/:id',c.getUser);
 module.exports=router;

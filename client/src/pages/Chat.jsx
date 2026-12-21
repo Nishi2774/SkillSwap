@@ -6,6 +6,8 @@ import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 import { useToast } from '../context/ToastContext';
 import Avatar from '../components/Avatar';
+import EmptyState from '../components/EmptyState';
+import Skeleton from '../components/Skeleton';
 
 // Real-time chat with accepted exchange partners (Socket.IO + REST history).
 export default function Chat() {
@@ -20,6 +22,7 @@ export default function Chat() {
   const [text, setText] = useState('');
   const [typingFrom, setTypingFrom] = useState('');
   const [loading, setLoading] = useState(true);
+  const [mobileView, setMobileView] = useState(params.get('with') ? 'conversation' : 'list');
   const bottomRef = useRef(null);
   const activeRef = useRef(activeId);
   activeRef.current = activeId;
@@ -37,6 +40,7 @@ export default function Chat() {
   const openPartner = useCallback(async (partnerId) => {
     if (!partnerId) return;
     setActiveId(String(partnerId));
+    setMobileView('conversation');
     setParams({ with:partnerId });
     try {
       const d = await chatApi.messagesWith(partnerId);
@@ -92,19 +96,17 @@ export default function Chat() {
     }
   };
 
-  if (loading) return <main className="page"><p className="muted">Loading chats…</p></main>;
+  if (loading) return <main className="page"><Skeleton rows={4} label="Loading chats…" /></main>;
   return (
     <main className="page">
       <h1>Chat</h1>
       <p className="muted">Chat unlocks with students after an exchange request is accepted.</p>
       {partners.length === 0 ? (
-        <div className="card empty-state">
-          <h3>No chat partners yet</h3>
-          <p className="muted">Propose a swap and, once it is accepted, you can chat here in real time.</p>
-          <Link className="btn btn-primary" to="/browse">Explore students</Link>
-        </div>
+        <div className="card"><EmptyState icon="💬" title="No chat partners yet"
+          message="Propose a swap and, once it is accepted, you can chat here in real time."
+          actionLabel="Explore students" actionTo="/browse" /></div>
       ) : (
-        <div className="chat-layout card">
+        <div className={`chat-layout card show-${mobileView}`}>
           <aside className="chat-list" aria-label="Conversations">
             {partners.map(({ partner, exchangeStatus }) => {
               const online = partner.isOnline || onlineIds.has(String(partner._id));
@@ -125,6 +127,7 @@ export default function Chat() {
           </aside>
           <section className="chat-window">
             <header className="chat-head">
+              <button className="btn btn-ghost btn-small chat-back" onClick={() => setMobileView('list')}>← Chats</button>
               {activePartner && <>
                 <Avatar user={activePartner} size={40} showOnline
                   online={activePartner.isOnline || onlineIds.has(String(activePartner._id))} />
@@ -138,7 +141,7 @@ export default function Chat() {
               </>}
             </header>
             <div className="chat-messages" aria-live="polite">
-              {messages.length === 0 && <p className="muted center">Say hello and plan your first session 👋</p>}
+              {messages.length === 0 && <EmptyState icon="👋" title="No messages yet" message="Say hello and plan your first session." />}
               {messages.map((m) => (
                 <div key={m._id} className={`bubble ${String(m.sender) === String(user._id) ? 'mine' : 'theirs'}`}>
                   <p>{m.text}</p>

@@ -7,6 +7,9 @@ import Avatar from '../components/Avatar';
 import SkillTag from '../components/SkillTag';
 import StarRating from '../components/StarRating';
 import UserCard from '../components/UserCard';
+import VerifiedBadge from '../components/VerifiedBadge';
+import EmptyState from '../components/EmptyState';
+import Skeleton from '../components/Skeleton';
 
 export default function StudentProfile() {
   const { id } = useParams();
@@ -21,7 +24,7 @@ export default function StudentProfile() {
       .catch((err) => setError(err.message));
   }, [id]);
   if (error) return <main className="page"><p className="form-error">{error}</p></main>;
-  if (!student) return <main className="page"><p className="muted">Loading profile…</p></main>;
+  if (!student) return <main className="page"><Skeleton rows={4} label="Loading profile…" /></main>;
   const online = student.isOnline || onlineIds.has(String(student._id));
   const social = student.socialLinks || {};
   return (
@@ -35,7 +38,7 @@ export default function StudentProfile() {
               <h1>{student.name}</h1>
               <p className="muted">{student.college || 'Student'}{online ? ' · Online now' : ''}</p>
               <StarRating value={student.averageRating || 0} count={student.ratingCount || 0} />
-              <p className="muted small">✓ {student.completedExchangesCount || 0} verified completed swaps · Profile {student.profileCompletion ?? 0}% complete</p>
+              <p className="row-gap align-center"><VerifiedBadge count={student.completedExchangesCount || 0} /><span className="muted small">Profile {student.profileCompletion ?? 0}% complete</span></p>
               {typeof student.matchPercentage === 'number' && (
                 <span className="match-badge strong">{student.matchPercentage}% match with you</span>
               )}
@@ -56,7 +59,7 @@ export default function StudentProfile() {
           <div className="skill-tags">{student.skillsWanted.map((s) => <SkillTag key={s.name} skill={s} tone="want" />)}</div>
 
           <h2 className="reviews-title">Reviews ({reviews.length})</h2>
-          {reviews.length === 0 ? <p className="muted">No reviews yet — complete a swap to be the first.</p>
+          {reviews.length === 0 ? <EmptyState icon="⭐" title="No reviews yet" message="Complete a swap with this student to leave the first review." />
             : reviews.map((r) => (
               <article className="review-row" key={r._id}>
                 <Avatar user={r.reviewer} size={42} />

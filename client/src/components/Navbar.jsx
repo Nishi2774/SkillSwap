@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
@@ -8,11 +9,15 @@ export default function Navbar() {
   const { user, logout } = useAuth();
   const { unreadMessages } = useSocket();
   const navigate = useNavigate();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const closeMenu = () => setMenuOpen(false);
   const onLogout = () => { logout(); navigate('/'); };
   return (
     <header className="navbar">
-      <Link to="/" className="brand"><span className="brand-mark">⇄</span> SkillSwap</Link>
-      <nav className="nav-links">
+      <Link to="/" className="brand" onClick={closeMenu}><span className="brand-mark">⇄</span> SkillSwap</Link>
+      <button className="icon-btn nav-toggle" aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+        aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)}>{menuOpen ? '✕' : '☰'}</button>
+      <nav className={`nav-links ${menuOpen ? 'open' : ''}`} onClick={closeMenu}>
         {user ? (
           <>
             <NavLink to="/browse">Explore</NavLink>

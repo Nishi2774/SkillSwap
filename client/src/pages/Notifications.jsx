@@ -4,6 +4,8 @@ import { notificationsApi } from '../services/api';
 import { useSocket } from '../context/SocketContext';
 import { useToast } from '../context/ToastContext';
 import Avatar from '../components/Avatar';
+import EmptyState from '../components/EmptyState';
+import Skeleton from '../components/Skeleton';
 
 const ICONS = { exchange_request:'⇄', request_accepted:'✅', request_rejected:'✖',
   request_cancelled:'↩', exchange_completed:'🎉', new_message:'💬', new_review:'⭐' };
@@ -49,11 +51,11 @@ export default function Notifications() {
         <div><h1>Notifications</h1><p className="muted">{unread} unread</p></div>
         <button className="btn btn-ghost" onClick={markAll} disabled={!unread}>Mark all read</button>
       </div>
-      {loading ? <p className="muted">Loading…</p>
+      {loading ? <Skeleton rows={3} label="Loading notifications…" />
         : items.length === 0 ? (
-          <div className="card empty-state"><h3>All caught up</h3>
-            <p className="muted">Exchange requests, messages and reviews will appear here.</p>
-            <Link className="btn btn-primary" to="/browse">Explore students</Link></div>
+          <div className="card"><EmptyState icon="🎉" title="All caught up"
+            message="Exchange requests, messages and reviews will appear here."
+            actionLabel="Explore students" actionTo="/browse" /></div>
         ) : (
           <section className="card notification-list">
             {items.map((n) => (
