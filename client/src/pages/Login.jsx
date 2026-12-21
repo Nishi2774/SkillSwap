@@ -47,7 +47,9 @@ export default function Login() {
               onChange={(e) => setForm({ ...form, password:e.target.value })} placeholder="Your password" />
           </label>
           <div className="row-between">
-            <span className="muted small">Demo: demo@skillswap.dev / Demo@123</span>
+            {import.meta.env.DEV
+              ? <span className="muted small">Demo: demo@skillswap.dev / Demo@123</span>
+              : <span className="muted small">New here? Register free to try SkillSwap.</span>}
             <Link to="/forgot-password">Forgot password?</Link>
           </div>
           <button className="btn btn-primary btn-block" disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</button>

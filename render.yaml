@@ -40,3 +40,13 @@ services:
         sync: false
       - key: CLOUDINARY_API_SECRET
         sync: false
+      # Optional admin bootstrap: set ADMIN_EMAIL + a strong ADMIN_PASSWORD
+      # (12+ chars, 3 of lower/upper/digit/symbol) in the Render dashboard to
+      # create the first admin on boot, then remove ADMIN_PASSWORD. See
+      # README "Production admin account". Never commit real values here.
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_NAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
