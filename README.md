@@ -1,11 +1,20 @@
 # SkillSwap — Trade Skills, Not Money
 
 **SkillSwap** is a peer skill-exchange platform for students, built with the MERN stack
-(MongoDB, Express.js, React.js, Node.js) plus Socket.IO for real-time features. Students
-list skills they can teach and skills they want to learn, get **smart-matched** with
-compatible peers, send exchange requests, **chat in real time** once a swap is accepted,
-mark exchanges complete, and **rate/review** each other. Live notifications keep everyone
-in the loop. No money changes hands — just a fair swap of knowledge.
+(MongoDB, Express.js, React.js, Node.js) plus Socket.IO for real-time features. Six
+features work together to make it more than a messaging app:
+
+1. **Intelligent skill matching** — skills, availability, experience and learning goals,
+   with explainable reasons for every match.
+2. **Skill credit system** — teach for an hour, earn 1 credit; spend credits to learn.
+   Fair even when students have completely different skills.
+3. **Real project collaboration** — form a team, split responsibilities into tasks,
+   build something real together.
+4. **Proof of skills** — portfolio work endorsed by verified collaborators.
+5. **Mentorship & sessions** — request a mentor, schedule sessions, track goals.
+6. **Campus communities** — verified clubs/colleges organising skill-sharing events.
+
+No money changes hands — students trade knowledge, time credits and real work.
 
 > Built by **Nishi Agarwal** as a technical assessment for the Software Developer Intern
 > role at Frigga Cloud.
@@ -18,7 +27,15 @@ Students have valuable skills (coding, design, music, languages) and equally val
 learning goals, but no structured way to find peers whose skills complement theirs. Paid
 tutoring is expensive, and informal asking-around rarely finds the right match. SkillSwap
 makes every student's "can teach / wants to learn" profile searchable and matchable, and
-gives the exchange a complete workflow: match → request → accept → chat → complete → review.
+gives learning a complete workflow: match → mentor/session → credits → project →
+portfolio proof → review, inside campus communities that organise real events.
+
+**Example.** Student A (web developer) teaches React/JavaScript and wants UI/UX design.
+Student B (UI/UX designer) teaches Figma and wants React. SkillSwap matches them
+(both free Saturday evenings, shared goal: build a portfolio), they exchange mentorship
+sessions paid in skill credits, collaborate on a website for a local organisation, and
+add the finished work to their portfolios with verified endorsements. Both gain
+experience — that outcome, not message count, is what the platform optimises for.
 
 ## Features
 
@@ -26,16 +43,75 @@ gives the exchange a complete workflow: match → request → accept → chat �
 - **Authentication** — register/login with JWT, bcryptjs password hashing, protected API
   and React routes, **email verification** and **forgot/reset password** (hashed, expiring
   tokens; reset responses never reveal whether an email exists).
-- **Smart skill matching** — every student card shows a **match percentage** based on
-  two-directional overlap (they teach what you want = 60%, you teach what they want =
-  40%), matched-skill hints, a **Recommended partners** section, sort by
-  match/rating/newest, and a minimum-match filter.
+- **Intelligent skill matching (v2)** — weighted, explainable scoring in
+  `server/src/utils/matching.js`: they teach what you want (35), you teach what they
+  want (25), availability overlap + session-mode fit (15), experience-level fit (10),
+  shared learning goals (10), reputation (5). Signals without data are excluded and
+  weights renormalised; no skill overlap = no match. Cards show the match %,
+  a score breakdown and human reasons ("Teaches UI Design, which you want to learn",
+  "Both free Sat evenings"). Profiles carry **availability** (day/time slots),
+  **learning goals** and **preferred session mode** to feed the algorithm.
 - **Explore students** — search (name, college, skills), category filter chips,
   **pagination** (page/limit with total/pages metadata), and rich profile cards.
 - **Exchange requests** — propose a swap; duplicate pending and self-requests are
   rejected. Lifecycle: `pending → accepted → completed` (or rejected/cancelled), with
   server-side permission checks (only the recipient accepts/rejects, only the sender
   cancels, either party completes, decided requests are locked).
+
+### Skill credits (time economy)
+- **Teach 1 hour = earn 1 credit; spend credits to learn** (0.5-hour increments).
+  New students receive a **2-credit welcome grant**. Balances can never go negative;
+  insufficient balance blocks session completion with a clear message.
+- Every movement is an immutable **ledger entry** (`CreditTransaction`) with
+  `balanceAfter`, counterparty and a unique idempotency reference, so completing a
+  session twice can never double-charge. Wallet page shows balance, earned/spent
+  totals, hours taught/learned and full history; the balance is always visible in
+  the navbar.
+- **Transfer safety:** on a replica set (MongoDB Atlas always is one) the debit,
+  credit and both ledger rows commit in a **MongoDB transaction**
+  (`session.withTransaction`). On standalone Mongo (local dev, in-memory tests) a
+  fallback uses an atomic conditional debit (`creditBalance >= amount`) plus
+  compensating reversal on failure. `creditService.js` detects which path applies
+  from the server's `hello` response and documents both.
+
+### Mentorship & sessions
+- Request mentorship from any student who teaches the skill (goals included); the
+  mentor accepts/declines. Either party proposes sessions (topic, date/time, duration,
+  online/in-person); the other confirms. Lifecycle:
+  `proposed → confirmed → completed` (or declined/cancelled/no-show).
+- **Completing a session transfers credits** learner → teacher and updates
+  hours taught/learned. Learning **goals checklist** with progress bar, session
+  counts/hours per mentorship, chat unlocked between mentor and mentee, and
+  notifications for every session event.
+
+### Real project collaboration
+- Create projects (category, skills needed, roles needed, team size), browse/search/
+  filter, apply to join with a role, owner accepts/rejects, team members with roles,
+  **tasks/responsibilities** (create, assign to members, todo → doing → done),
+  progress bar, complete project (team notified). Authorisation is enforced
+  server-side: only members create tasks, only owner/creator/assignee updates them.
+
+### Proof of skills
+- **Portfolio items** on your profile: title, description, skills demonstrated,
+  GitHub/demo link, image upload (same validated local/Cloudinary storage as avatars),
+  optionally linked to the project or exchange that produced the work.
+- **Verified endorsements:** only collaborators can endorse — someone who completed
+  an exchange with you or shared a project team. The source is recorded and shown
+  ("verified project"), self-endorsement is blocked, one endorsement per person
+  per item. Cards show portfolio counts.
+
+### Campus communities
+- Create campus/club/community groups, browse/search, join/leave, member list with
+  roles (owner/admin/member), **verified badge** (granted manually by an admin in
+  the database after checking the institution — deliberately not self-service).
+- Admins organise **skill-sharing events** (time, mode, location, capacity); members
+  RSVP and are notified of new events (fan-out capped at 100).
+
+### Outcome metrics
+- Public `GET /api/stats` aggregates real outcomes — students, successful exchanges,
+  completed sessions + learning hours, projects created/completed, portfolio pieces,
+  communities/events, credits circulated — shown live on the landing page and
+  dashboard. We measure outcomes, not just feature counts.
 
 ### Profiles
 - **Profile pictures** — avatar upload with validation (PNG/JPG/JPEG/WebP only, max
@@ -45,8 +121,8 @@ gives the exchange a complete workflow: match → request → accept → chat �
   **profile completion percentage** with a progress bar.
 
 ### Real-time (Socket.IO)
-- **Chat after acceptance** — chat unlocks only between students with an accepted (or
-  completed) exchange; enforced on both REST and socket paths. Persisted message
+- **Chat after acceptance** — chat unlocks between students with an accepted (or
+  completed) exchange **or an active mentorship**; enforced on both REST and socket paths. Persisted message
   history, conversation list, **online presence**, typing indicator, **unread counts**
   and mark-as-read. The socket handshake is JWT-authenticated.
 - **Notification system** — new request, accepted/rejected/cancelled, completed, new
@@ -84,18 +160,23 @@ gives the exchange a complete workflow: match → request → accept → chat �
 - **Deployment-ready** — Dockerfiles + docker-compose, Render blueprint for the API,
   Vercel/Netlify configs for the client, production env handling (CORS origins, API and
   socket URLs from env), and a health endpoint.
-- **Seed data** — 8 demo students, pending/accepted/completed exchanges, reviews, a
-  sample chat conversation and notifications, so every feature is explorable immediately.
+- **Seed data** — 8 demo students with availability/goals, starter credits, exchanges,
+  reviews, chat, mentorships + sessions (one completed, credits already moved),
+  2 projects with teams/tasks, portfolio items with verified endorsements, and
+  2 communities (one verified) with events — every feature explorable immediately.
+  The demo account starts with **3 credits**, an active React mentorship (as mentor),
+  a guitar mentorship (as mentee), a project it leads, and a verified community.
 
 ## Tech stack
 
 | Layer | Technology |
 |---|---|
-| Frontend | React 18 (Vite), React Router 6, Socket.IO client, plain CSS |
+| Frontend | React 18 (Vite), React Router 6, Socket.IO client, plain CSS design system (Tailwind is a possible future migration, deliberately not adopted mid-project) |
 | Backend | Node.js, Express 4, Socket.IO |
 | Database | MongoDB with Mongoose 8 |
 | Auth | JWT (`jsonwebtoken`), `bcryptjs`, hashed email/reset tokens |
-| Uploads | `multer` (disk storage, type + size validation) |
+| Uploads | `multer` memory storage → local disk or Cloudinary (signed REST), type + size validation |
+| Credits | MongoDB transactions on replica sets (Atlas); atomic conditional-update fallback on standalone Mongo |
 | Email | `nodemailer` (SMTP via env; dev mode logs links to the console) |
 | Validation / security | `express-validator`, `express-rate-limit`, CORS |
 | API docs | OpenAPI 3 + `swagger-ui-express` at `/api/docs` |
@@ -115,16 +196,28 @@ gives the exchange a complete workflow: match → request → accept → chat �
                                                                             │ Mongoose ODM
                                                                  ┌──────────▼───────────────┐
                                                                  │  MongoDB                 │
-                                                                 │  users · requests ·      │
-                                                                 │  conversations · messages│
-                                                                 │  notifications · reviews │
+                                                                 │  users · requests · chat │
+                                                                 │  credits ledger ·        │
+                                                                 │  mentorships · sessions  │
+                                                                 │  projects · portfolio ·  │
+                                                                 │  endorsements ·          │
+                                                                 │  communities · events    │
                                                                  └──────────────────────────┘
 ```
 
 Key flows:
 
-- **Matching** — `GET /api/users?sort=match` computes each student's match % against the
-  current user (`server/src/utils/matching.js`), then filters/sorts/paginates.
+- **Matching** — `GET /api/users?sort=match` computes each student's explainable match
+  score against the current user (`server/src/utils/matching.js`: skill fit, reciprocal
+  fit, availability, experience, goals, reputation), then filters/sorts/paginates.
+- **Credits** — session completion atomically claims the session, then
+  `creditService.transferCredits` moves credits (transaction on Atlas, atomic
+  fallback locally) with unique ledger references for idempotency; failure rolls the
+  session back to `confirmed`.
+- **Authorisation** — project/community/session/endorsement rules are checked in
+  controllers against membership/roles/collaboration history, never trusted from
+  the client. Endorsement eligibility is derived from completed exchanges or shared
+  project teams.
 - **Chat authorisation** — `chatService.assertCanChat` requires an accepted/completed
   exchange between the pair; it guards the REST endpoints and the `message:send` socket
   event, so the rule cannot be bypassed from the client.
@@ -146,6 +239,21 @@ Key flows:
 - **Notification** — user, actor, type, title, body, link, isRead.
 - **Review** — exchangeRequest, reviewer, reviewee, rating (1–5), comment;
   unique per (exchangeRequest, reviewer).
+- **User (extended)** — availability `[{day, slots}]`, learningGoals, sessionMode,
+  creditBalance, hoursTaught, hoursLearned.
+- **CreditTransaction** — user, type (`grant|earn|spend|adjust`), signed amount,
+  balanceAfter, counterparty, session, unique idempotency reference, note.
+- **Mentorship** — mentor, mentee, skill, status, goals `[{text, done}]`.
+- **LearningSession** — mentorship, teacher, learner, topic, scheduledAt,
+  durationHours (0.5 steps), mode, status, creditsTransferred.
+- **Project** — owner, title, description, category, skillsNeeded, rolesNeeded,
+  maxTeamSize, status, members `[{user, role}]`, applications, tasks
+  `[{title, assignee, status}]`.
+- **PortfolioItem / Endorsement** — work + skills + link/image + optional
+  project/exchange link; endorsements record endorser, feedback and verified
+  source (exchange/project), unique per (item, endorser).
+- **Community / CommunityEvent** — owner, name, institution, type, isVerified,
+  members with roles; events with startsAt, mode, location, capacity, attendees.
 
 ## Folder structure
 
@@ -166,18 +274,23 @@ skillswap-mern/
 ├── server/                      # Express + Socket.IO backend
 │   ├── src/
 │   │   ├── config/              # db.js — MongoDB connection
-│   │   ├── controllers/         # auth, user, request, chat, notification, review
+│   │   ├── controllers/         # auth, user, request, chat, notification, review,
+│   │   │                        #   credit, mentorship, session, project, portfolio,
+│   │   │                        #   community, stats
 │   │   ├── docs/                # openapi.js — OpenAPI spec for /api/docs
 │   │   ├── middleware/          # auth, validate, skillValidation, upload, rateLimit, errorHandler
-│   │   ├── models/              # User, ExchangeRequest, Conversation, Message, Notification, Review
-│   │   ├── routes/              # auth, user, request, chat, notification, review routes
-│   │   ├── services/            # chatService, notificationService, mailer
+│   │   ├── models/              # User, ExchangeRequest, Conversation, Message, Notification,
+│   │   │                        #   Review, CreditTransaction, Mentorship, LearningSession,
+│   │   │                        #   Project, PortfolioItem, Endorsement, Community, CommunityEvent
+│   │   ├── routes/              # one router per resource (auth … stats)
+│   │   ├── services/            # chatService, notificationService, mailer, storage,
+│   │   │                        #   creditService (transactions + fallback)
 │   │   ├── utils/               # ApiError, asyncHandler, generateToken, matching, profile, tokens
 │   │   ├── realtime.js          # Socket.IO server: JWT handshake, presence, emitToUser
 │   │   ├── app.js               # Express app (exported for tests)
 │   │   ├── server.js            # Entry point: HTTP server + Socket.IO + DB
 │   │   └── seed.js              # Demo data seeder
-│   ├── tests/                   # api.test.js, features.test.js
+│   ├── tests/                   # api, features, storage, platform (six-feature) tests
 │   └── Dockerfile
 ├── docker-compose.yml           # mongo + server + client
 ├── render.yaml                  # Render blueprint for the API
@@ -247,8 +360,10 @@ reset link.
 npm run seed
 ```
 
-Creates 8 demo students, pending/accepted/completed exchanges, reviews, a sample chat
-and notifications.
+Creates 8 demo students (availability, goals, starter credits), exchanges, reviews,
+chat, mentorships + sessions, projects, portfolio + endorsements, and communities
+with events. Demo account: 3 credits, teaches React to Priya, learns guitar from
+Kabir, leads the bakery-website project, owns the verified Frigga Coding Club.
 
 **Demo login**
 
@@ -325,6 +440,28 @@ All responses are JSON: `{ success: true, ... }` on success and
 | POST | `/api/reviews` | Yes | Rate/review a completed exchange (once per party) |
 | GET | `/api/reviews/user/:id` | Yes | Reviews + average rating + verified count |
 
+| GET | `/api/stats` | No | Public outcome metrics |
+| GET | `/api/credits/me?page=&limit=` | Yes | Wallet balance, totals, credit ledger |
+| POST/GET | `/api/mentorships` | Yes | Request mentorship / list mine with progress |
+| PATCH | `/api/mentorships/:id` | Yes | Accept/decline/complete/cancel |
+| PUT | `/api/mentorships/:id/goals` | Yes | Update learning-goals checklist |
+| POST/GET | `/api/sessions` | Yes | Propose session / list (`?when=upcoming\|past`) |
+| PATCH | `/api/sessions/:id` | Yes | Confirm/decline/cancel/complete (credits move)/no-show |
+| POST/GET | `/api/projects` | Yes | Create / browse-search-filter projects |
+| GET/PATCH | `/api/projects/:id` | Yes | Project detail / owner edits + complete |
+| POST | `/api/projects/:id/apply` | Yes | Apply to join with a role |
+| PATCH | `/api/projects/:id/applications/:applicationId` | Yes | Owner accepts/rejects |
+| POST/PATCH | `/api/projects/:id/tasks[/:taskId]` | Yes | Create / update tasks (members) |
+| POST | `/api/portfolio` | Yes | Add portfolio item (multipart, optional image) |
+| GET | `/api/portfolio/user/:id` | Yes | Portfolio + verified endorsements |
+| DELETE | `/api/portfolio/:id` | Yes | Delete own item |
+| POST | `/api/portfolio/:id/endorse` | Yes | Endorse (verified collaborators only) |
+| POST/GET | `/api/communities` | Yes | Create / browse-search communities |
+| GET/PATCH | `/api/communities/:id` | Yes | Community + events / admin edits |
+| POST | `/api/communities/:id/join` · `/leave` | Yes | Join / leave community |
+| POST | `/api/communities/:id/events` | Yes | Admin creates event (members notified) |
+| POST | `/api/communities/:id/events/:eventId/rsvp` | Yes | RSVP attending/not |
+
 **Socket.IO events** (JWT in handshake `auth.token`): client → server
 `message:send` (with ack), `message:read`, `typing`; server → client `message:new`,
 `notification:new`, `presence:list`, `presence:update`, `typing`.
@@ -345,10 +482,19 @@ npm run test:client   # Vitest component/page tests only
   password (incl. no user enumeration), chat authorisation before/after acceptance,
   notifications creation + mark-read, complete → review rules + rating aggregates, rate
   limiting, Swagger docs, and Socket.IO handshake rejection + real-time chat round-trip.
+  The platform suite (`platform.test.js`) covers matching v2 (availability/goals/
+  experience/reasons, no-overlap = 0), starter grant + wallet, mentorship lifecycle,
+  session completion moving credits exactly once, insufficient-credit rollback,
+  credit-service transaction detection + idempotent replay, mentorship chat unlock,
+  project apply/accept/tasks/authorisation/complete, portfolio + endorsement rules
+  (self/outsider/duplicate), community join/admin-only events/RSVP, and outcome metrics.
+  **Current counts: backend 40/40, frontend 19/19.**
 - **Frontend** (`client/src/test/`): Vitest + React Testing Library — student card
   (match/rating/verified/social/initials, swap form), login validation + error handling,
   browse pagination + search/category filters, notification bell unread badge + dropdown,
-  confirmation dialog, empty states and verified-swap badge.
+  confirmation dialog, empty states, verified-swap badge, and the platform components
+  (project card, community card + verified badge, session card credit cost, wallet
+  summary, live stats bar).
 
 **Clean-clone test run:** `npm install && npm run install:all && npm test`.
 Notes: the backend suite uses `mongodb-memory-server`, which downloads a MongoDB
@@ -427,10 +573,18 @@ runs (uploads persist in a Docker volume).
 |---|---|
 | ![Chat](docs/screenshots/chat.png) | ![Notifications](docs/screenshots/notifications.png) |
 
+| Mentorship & sessions | Projects |
+|---|---|
+| ![Sessions](docs/screenshots/sessions.png) | ![Projects](docs/screenshots/projects.png) |
+
+| Wallet (skill credits) | Communities |
+|---|---|
+| ![Wallet](docs/screenshots/wallet.png) | ![Communities](docs/screenshots/communities.png) |
+
 How to capture: run `npm run seed` and `npm run dev`, open http://localhost:5173,
-log in as the demo user, and screenshot the Landing, Explore, Dashboard, Profile, Chat
-and Notifications pages into `docs/screenshots/` as `landing.png`, `browse.png`,
-`dashboard.png`, `profile.png`, `chat.png`, `notifications.png`.
+log in as the demo user, and screenshot Landing, Explore, Dashboard, Profile, Chat,
+Notifications, Sessions, Projects, Wallet and Communities into `docs/screenshots/`
+with the filenames used above.
 
 ## Known limitations
 
@@ -444,14 +598,39 @@ and Notifications pages into `docs/screenshots/` as `landing.png`, `browse.png`,
 - **Unverified users can log in** (with a dashboard banner + resend). This is a
   deliberate UX choice for a student platform; blocking login would be a one-line change
   in the login controller.
-- **Matching is exact skill-name overlap** (case-insensitive), computed in memory before
-  pagination — simple and explainable, fine at campus scale; synonyms/levels and a
-  database-side ranking would be the next step.
+- **Matching** combines exact skill-name overlap with availability, experience, goals
+  and reputation, computed in memory before pagination — explainable and fine at
+  campus scale. Synonym handling (e.g. "JS" = "JavaScript"), database-side ranking
+  and AI-based personalised recommendations are future work; the core platform works
+  without AI by design.
+- **Credit transactions need a replica set** for true multi-document atomicity
+  (MongoDB Atlas provides this). On standalone Mongo the service falls back to an
+  atomic conditional debit + compensation, which is safe against negative balances
+  and double-charging (unique ledger references) but is not a formal transaction.
+- **Community verification is manual** — an admin sets `isVerified` in the database
+  after checking the institution/club. There is no self-service verification flow yet.
+- **Tailwind CSS was not adopted** in this round; the existing CSS design system was
+  kept so feature work stayed reliable. Migrating is a mechanical future option.
+- **Mentorship sessions are not video calls** — students meet online/in person and
+  coordinate via chat; calendar invites and reminders are future work.
 - **JWTs are stored in `localStorage`**; an httpOnly-cookie flow would be more hardened
   for production. Presence is in-memory per server instance (multi-instance deployment
   would need the Socket.IO Redis adapter).
 - Search is regex-based with a text index available; Atlas Search would be the next step
   at larger scale.
+
+## Roadmap status
+
+| Phase | Work | Status |
+|---|---|---|
+| 1 | Professional UI redesign | ✅ Done (design system + mobile) |
+| 2 | Skill-credit economy | ✅ Done (ledger, transactions + fallback) |
+| 3 | Intelligent matching | ✅ Done (weighted, explainable, reasons) |
+| 4 | Project collaboration | ✅ Done (teams, applications, tasks) |
+| 5 | Proof of skills & reputation | ✅ Done (portfolio, verified endorsements, reviews) |
+| 6 | Mentorship, sessions & campus communities | ✅ Done (goals, events, RSVP) |
+| 7 | Security, testing & deployment | ✅ Code-ready (tests green, deploy configs + steps) |
+| 8 | Pilot with actual students & collect feedback | ⏳ Next — needs real students; outcome metrics (`/api/stats`) are ready to measure it |
 
 ## AI development experience — Code0
 

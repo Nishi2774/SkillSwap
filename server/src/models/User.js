@@ -7,6 +7,12 @@ const skillSchema = new mongoose.Schema({
   category:{type:String,enum:CATEGORIES,default:'Other'},
   level:{type:String,enum:['Beginner','Intermediate','Advanced'],default:'Intermediate'},
 },{_id:false});
+const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const TIME_SLOTS = ['morning','afternoon','evening'];
+const availabilitySchema = new mongoose.Schema({
+  day:{type:String,enum:DAYS,required:true},
+  slots:{type:[{type:String,enum:TIME_SLOTS}],default:[]},
+},{_id:false});
 const userSchema = new mongoose.Schema({
   name:{type:String,required:[true,'Name is required'],trim:true,minlength:2,maxlength:80},
   email:{type:String,required:[true,'Email is required'],unique:true,lowercase:true,trim:true,match:[/^\S+@\S+\.\S+$/,'Please provide a valid email']},
@@ -22,6 +28,12 @@ const userSchema = new mongoose.Schema({
   },
   skillsOffered:{type:[skillSchema],default:[]},
   skillsWanted:{type:[skillSchema],default:[]},
+  availability:{type:[availabilitySchema],default:[]},
+  learningGoals:{type:[{type:String,trim:true,maxlength:80}],default:[]},
+  sessionMode:{type:String,enum:['online','in-person','both'],default:'both'},
+  creditBalance:{type:Number,default:0,min:0},
+  hoursTaught:{type:Number,default:0,min:0},
+  hoursLearned:{type:Number,default:0,min:0},
   averageRating:{type:Number,default:0,min:0,max:5},
   ratingCount:{type:Number,default:0,min:0},
   completedExchangesCount:{type:Number,default:0,min:0},
@@ -51,4 +63,6 @@ userSchema.methods.toJSON = function(){
   return obj;
 };
 userSchema.statics.CATEGORIES = CATEGORIES;
+userSchema.statics.DAYS = DAYS;
+userSchema.statics.TIME_SLOTS = TIME_SLOTS;
 module.exports = mongoose.model('User', userSchema);

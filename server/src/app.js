@@ -9,6 +9,13 @@ const requestRoutes=require('./routes/requestRoutes');
 const chatRoutes=require('./routes/chatRoutes');
 const notificationRoutes=require('./routes/notificationRoutes');
 const reviewRoutes=require('./routes/reviewRoutes');
+const creditRoutes=require('./routes/creditRoutes');
+const mentorshipRoutes=require('./routes/mentorshipRoutes');
+const sessionRoutes=require('./routes/sessionRoutes');
+const projectRoutes=require('./routes/projectRoutes');
+const portfolioRoutes=require('./routes/portfolioRoutes');
+const communityRoutes=require('./routes/communityRoutes');
+const statsRoutes=require('./routes/statsRoutes');
 const {apiLimiter,authLimiter}=require('./middleware/rateLimit');
 const {errorHandler,notFound}=require('./middleware/errorHandler');
 
@@ -31,6 +38,13 @@ app.use('/api/requests',requestRoutes);
 app.use('/api/chat',chatRoutes);
 app.use('/api/notifications',notificationRoutes);
 app.use('/api/reviews',reviewRoutes);
+app.use('/api/credits',creditRoutes);
+app.use('/api/mentorships',mentorshipRoutes);
+app.use('/api/sessions',sessionRoutes);
+app.use('/api/projects',projectRoutes);
+app.use('/api/portfolio',portfolioRoutes);
+app.use('/api/communities',communityRoutes);
+app.use('/api/stats',statsRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

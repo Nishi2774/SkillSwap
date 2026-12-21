@@ -43,7 +43,7 @@ export default function UserCard({ student, currentUser }) {
         </div>
         {typeof student.matchPercentage === 'number' && (
           <span className={`match-badge ${student.matchPercentage >= 50 ? 'strong' : ''}`}
-            title={student.matchedSkills?.length ? `Matched on: ${student.matchedSkills.join(', ')}` : 'Skill match'}>
+            title={student.matchReasons?.length ? student.matchReasons.join(' · ') : 'Skill match'}>
             {student.matchPercentage}% match
           </span>
         )}
@@ -53,7 +53,13 @@ export default function UserCard({ student, currentUser }) {
       <div className="meta-row">
         <VerifiedBadge count={student.completedExchangesCount || 0} />
         <span>Profile {student.profileCompletion ?? 0}% complete</span>
+        {student.portfolioCount > 0 && <span>🏆 {student.portfolioCount} portfolio piece{student.portfolioCount === 1 ? '' : 's'}</span>}
       </div>
+      {student.matchReasons?.length > 0 && (
+        <ul className="match-reasons">
+          {student.matchReasons.slice(0, 3).map((r) => <li key={r}>✓ {r}</li>)}
+        </ul>
+      )}
       <div className="skill-group">
         <h4>Can teach</h4>
         <div className="skill-tags">

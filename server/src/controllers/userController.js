@@ -4,12 +4,19 @@ const asyncHandler=require('../utils/asyncHandler');
 const {computeMatch}=require('../utils/matching');
 const {isOnline}=require('../realtime');
 const storage=require('../services/storage');
+const PortfolioItem=require('../models/PortfolioItem');
 
 const escapeRegex=(s)=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-const withMatch=(me,user)=>{
-  const obj=user.toJSON();
-  const {matchPercentage,matchedSkills}=computeMatch(me,obj);
-  return {...obj,matchPercentage,matchedSkills,isOnline:isOnline(obj._id)};
+const withMatch=(me,user,portfolioCount=0)=>{
+  const obj=user.toJSON ? user.toJSON() : user;
+  const match=computeMatch(me,obj);
+  return {...obj,...match,isOnline:isOnline(obj._id),portfolioCount};
+};
+const portfolioCounts=async(userIds)=>{
+  const rows=await PortfolioItem.aggregate([
+    {$match:{user:{$in:userIds}}},{$group:{_id:'$user',count:{$sum:1}}},
+  ]);
+  return new Map(rows.map((r)=>[String(r._id),r.count]));
 };
 
 // GET /api/users?search=&category=&page=1&limit=12&sort=match|newest|rating&minMatch=0
@@ -28,7 +35,9 @@ const browseUsers=asyncHandler(async(req,res)=>{
   if(conditions.length) filter.$and=conditions;
 
   // Match % depends on the current user, so it is computed then sorted/paginated.
-  let users=(await User.find(filter)).map((u)=>withMatch(req.user,u));
+  const found=await User.find(filter);
+  const counts=await portfolioCounts(found.map((u)=>u._id));
+  let users=found.map((u)=>withMatch(req.user,u,counts.get(String(u._id))||0));
   if(minMatch>0) users=users.filter((u)=>u.matchPercentage>=minMatch);
   if(sort==='newest') users.sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
   else if(sort==='rating') users.sort((a,b)=>b.averageRating-a.averageRating||b.ratingCount-a.ratingCount);
@@ -43,8 +52,10 @@ const browseUsers=asyncHandler(async(req,res)=>{
 // GET /api/users/recommendations?limit=6
 const recommendations=asyncHandler(async(req,res)=>{
   const limit=Math.min(20,Math.max(1,parseInt(req.query.limit,10)||6));
-  const users=(await User.find({_id:{$ne:req.user._id}}))
-    .map((u)=>withMatch(req.user,u))
+  const found=await User.find({_id:{$ne:req.user._id}});
+  const counts=await portfolioCounts(found.map((u)=>u._id));
+  const users=found
+    .map((u)=>withMatch(req.user,u,counts.get(String(u._id))||0))
     .filter((u)=>u.matchPercentage>0)
     .sort((a,b)=>b.matchPercentage-a.matchPercentage||b.averageRating-a.averageRating)
     .slice(0,limit);
@@ -54,11 +65,12 @@ const recommendations=asyncHandler(async(req,res)=>{
 const getUser=asyncHandler(async(req,res)=>{
   const user=await User.findById(req.params.id);
   if(!user) throw new ApiError(404,'User not found');
-  res.json({success:true,user:withMatch(req.user,user)});
+  const count=await PortfolioItem.countDocuments({user:user._id});
+  res.json({success:true,user:withMatch(req.user,user,count)});
 });
 
 const updateProfile=asyncHandler(async(req,res)=>{
-  const allowed=['name','college','bio','experience','skillsOffered','skillsWanted','socialLinks'];
+  const allowed=['name','college','bio','experience','skillsOffered','skillsWanted','socialLinks','availability','learningGoals','sessionMode'];
   allowed.forEach((f)=>{if(req.body[f]!==undefined) req.user[f]=req.body[f];});
   await req.user.save();
   res.json({success:true,user:req.user});

@@ -282,3 +282,48 @@ img{max-width:100%}
   .skill-input-row{grid-template-columns:1fr}
   .bubble{max-width:92%}
 }
+
+/* --- Platform features: credits, mentorship, projects, portfolio, communities --- */
+.nav-wallet{background:var(--accent-soft);border:1px solid #f3d27a;border-radius:999px;padding:.3rem .8rem;font-weight:800}
+.nav-wallet:hover{text-decoration:none}
+.match-reasons{list-style:none;margin:.5rem 0;padding:.6rem .8rem;background:var(--brand-soft);border-radius:10px;font-size:.88rem;display:flex;flex-direction:column;gap:.25rem}
+.clamp-3{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.grow{flex:1;min-width:0}
+.task-done{text-decoration:line-through;color:var(--muted)}
+.checkbox-label{display:inline-flex;flex-direction:row;align-items:center;gap:.45rem;font-weight:600;margin:0}
+.checkbox-label input{width:auto}
+.badge-open,.badge-confirmed,.badge-active{background:var(--success-soft);color:var(--success)}
+.badge-in-progress,.badge-doing,.badge-proposed{background:var(--accent-soft);color:#92400e}
+.badge-todo{background:#eef2f7;color:var(--muted)}
+.badge-done{background:var(--success-soft);color:var(--success)}
+.badge-declined,.badge-no-show{background:var(--danger-soft);color:var(--danger)}
+.project-card,.community-card,.session-card,.event-card,.portfolio-card{display:flex;flex-direction:column;gap:.6rem}
+.project-card h3,.community-card h3,.session-card h3,.event-card h3,.portfolio-card h3{margin:.2rem 0}
+.stats-bar{margin:1.2rem 0}
+.stats-bar h2{margin-top:0}
+.stat-tile{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:.9rem;text-align:center}
+.stat-tile strong{display:block;font-size:1.5rem;color:var(--brand-dark)}
+.stat-tile span{color:var(--muted);font-size:.86rem;font-weight:600}
+.wallet-summary{margin:1rem 0;display:flex;flex-direction:column;gap:.5rem}
+.wallet-balance{font-size:1.6rem;color:var(--brand-dark)}
+.credit-plus{color:var(--success)}
+.credit-minus{color:var(--danger)}
+.member-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:.9rem;margin:.6rem 0 1rem}
+.mentorship-card{margin-bottom:1rem;display:flex;flex-direction:column;gap:.7rem}
+.goals h4{margin:.4rem 0}
+.goal-row{display:flex;padding:.3rem 0}
+.session-actions{margin-top:.4rem}
+.task-form{margin-top:1rem;border-top:1px solid var(--border);padding-top:1rem}
+.portfolio-section{margin-top:1.4rem}
+.portfolio-image{width:100%;height:170px;object-fit:cover;border-radius:10px;border:1px solid var(--border)}
+.endorsement-list{border-top:1px solid var(--border);padding-top:.6rem}
+.endorse-form{border-top:1px solid var(--border);padding-top:.6rem}
+.availability-grid{margin-bottom:1rem}
+.availability-row{display:grid;grid-template-columns:56px repeat(3,1fr);align-items:center;gap:.6rem;padding:.35rem 0;border-bottom:1px solid var(--border)}
+.availability-row:last-child{border-bottom:0}
+@media (max-width:768px){
+  .availability-row{grid-template-columns:44px repeat(3,1fr);gap:.35rem}
+  .session-actions .btn{flex:1}
+  .member-list{grid-template-columns:1fr}
+  .wallet-balance{font-size:1.35rem}
+}

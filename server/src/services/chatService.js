@@ -2,6 +2,7 @@ const Conversation = require('../models/Conversation');
 const Message = require('../models/Message');
 const ExchangeRequest = require('../models/ExchangeRequest');
 const User = require('../models/User');
+const Mentorship = require('../models/Mentorship');
 const ApiError = require('../utils/ApiError');
 const { emitToUser, isOnline } = require('../realtime');
 const { notify } = require('./notificationService');
@@ -15,8 +16,14 @@ const findAcceptedExchange = (a,b) => ExchangeRequest.findOne({
 const assertCanChat = async (a,b) => {
   if (String(a)===String(b)) throw new ApiError(400,'You cannot message yourself');
   const exchange = await findAcceptedExchange(a,b);
-  if (!exchange) throw new ApiError(403,'Chat unlocks after an exchange request is accepted');
-  return exchange;
+  if (exchange) return exchange;
+  // An active mentorship also unlocks chat between mentor and mentee.
+  const mentorship = await Mentorship.findOne({
+    status: 'active',
+    $or: [{ mentor: a, mentee: b }, { mentor: b, mentee: a }],
+  });
+  if (!mentorship) throw new ApiError(403,'Chat unlocks after an exchange or mentorship is accepted');
+  return null;
 };
 
 const getOrCreateConversation = async (a,b,exchange) => {

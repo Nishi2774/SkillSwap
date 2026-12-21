@@ -1,6 +1,7 @@
 const Conversation=require('../models/Conversation');
 const Message=require('../models/Message');
 const ExchangeRequest=require('../models/ExchangeRequest');
+const Mentorship=require('../models/Mentorship');
 const ApiError=require('../utils/ApiError');
 const asyncHandler=require('../utils/asyncHandler');
 const chatService=require('../services/chatService');
@@ -22,6 +23,19 @@ const eligiblePartners=asyncHandler(async(req,res)=>{
       seen.set(String(partner._id),{partner:{...partner.toJSON(),isOnline:isOnline(partner._id)},
         exchangeRequestId:ex._id,exchangeStatus:ex.status,
         offeredSkill:ex.offeredSkill,wantedSkill:ex.wantedSkill});
+    }
+  });
+  // Active mentorship partners can chat too.
+  const mentorships=await Mentorship.find({
+    status:'active',
+    $or:[{mentor:req.user._id},{mentee:req.user._id}],
+  }).populate('mentor',PUBLIC).populate('mentee',PUBLIC).sort({updatedAt:-1});
+  mentorships.forEach((m)=>{
+    const partner=String(m.mentor._id)===String(req.user._id)?m.mentee:m.mentor;
+    if(!seen.has(String(partner._id))){
+      seen.set(String(partner._id),{partner:{...partner.toJSON(),isOnline:isOnline(partner._id)},
+        mentorshipId:m._id,exchangeStatus:'mentorship',
+        offeredSkill:m.skill,wantedSkill:m.skill});
     }
   });
   res.json({success:true,count:seen.size,partners:[...seen.values()]});

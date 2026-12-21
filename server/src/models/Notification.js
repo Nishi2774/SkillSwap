@@ -3,6 +3,11 @@ const mongoose = require('mongoose');
 const TYPES = [
   'exchange_request', 'request_accepted', 'request_rejected', 'request_cancelled',
   'exchange_completed', 'new_message', 'new_review',
+  'mentorship_request', 'mentorship_accepted', 'mentorship_declined',
+  'session_proposed', 'session_confirmed', 'session_declined', 'session_cancelled',
+  'session_completed', 'credits_earned',
+  'project_application', 'project_accepted', 'project_rejected', 'project_task_assigned',
+  'project_completed', 'portfolio_endorsement', 'community_event',
 ];
 
 const notificationSchema = new mongoose.Schema(

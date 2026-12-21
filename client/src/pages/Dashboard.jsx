@@ -12,6 +12,8 @@ import StarRating from '../components/StarRating';
 import ConfirmDialog from '../components/ConfirmDialog';
 import EmptyState from '../components/EmptyState';
 import Skeleton from '../components/Skeleton';
+import WalletSummary from '../components/WalletSummary';
+import StatsBar from '../components/StatsBar';
 
 export default function Dashboard() {
   const { user, refreshUser } = useAuth();
@@ -66,6 +68,7 @@ export default function Dashboard() {
     ['Verified completed', user.completedExchangesCount || 0, '✓'],
     ['Unread messages', unreadMessages, '💬'],
     ['Notifications', unreadNotifications, '🔔'],
+    ['Skill credits', user.creditBalance ?? 0, '🪙'],
   ];
 
   return (
@@ -109,6 +112,9 @@ export default function Dashboard() {
         <div className="progress"><span style={{ width:`${user.profileCompletion ?? 0}%` }} /></div>
         <p className="muted small">Add a photo, experience and social links on your <Link to="/profile">profile page</Link> to reach 100%.</p>
       </section>
+
+      <WalletSummary balance={user.creditBalance} />
+      <StatsBar compact />
 
       {recommended.length > 0 && (
         <section className="recommended">

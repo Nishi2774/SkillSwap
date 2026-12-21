@@ -1,11 +1,14 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import StatsBar from '../components/StatsBar';
 
 const FEATURES = [
-  ['🎯','Smart matching','We compare what you teach and want to learn, then rank students by match percentage.'],
-  ['💬','Real-time chat','Once a swap is accepted, chat instantly with online status and unread badges.'],
-  ['⭐','Verified reviews','Completed exchanges unlock ratings, so great teachers build a reputation.'],
-  ['🔔','Live notifications','Requests, acceptances, messages and reviews — pushed to you in real time.'],
+  ['🎯','Intelligent matching','Skills, availability, experience and learning goals — with reasons for every match, not just keywords.'],
+  ['🪙','Skill credits','Teach for an hour, earn 1 credit. Spend it learning from someone else. Fair even when skills differ.'],
+  ['🛠️','Project collaboration','Form a team, split responsibilities into tasks, and build something real together.'],
+  ['🏆','Proof of skills','Portfolio work endorsed by verified collaborators — not just claims on a profile.'],
+  ['🧭','Mentorship & sessions','Request a mentor, schedule sessions, track goals and progress.'],
+  ['🏫','Campus communities','Verified clubs and colleges organising skill-sharing events across institutions.'],
 ];
 export default function Landing() {
   const { user } = useAuth();
@@ -16,7 +19,8 @@ export default function Landing() {
         <h1>Trade skills, not money.</h1>
         <p className="hero-sub">
           Teach what you know, learn what you love. SkillSwap matches you with students
-          whose skills complement yours — no tutoring fees, just a fair swap.
+          whose skills complement yours, pays you in skill credits for teaching, and helps
+          you turn swaps into projects and portfolio-ready work.
         </p>
         <div className="row-gap hero-cta">
           {user ? (
@@ -28,11 +32,12 @@ export default function Landing() {
           )}
         </div>
         <div className="hero-stats">
-          <div><strong>2-way</strong><span>skill matching</span></div>
-          <div><strong>Real-time</strong><span>chat & alerts</span></div>
-          <div><strong>Verified</strong><span>completed swaps</span></div>
+          <div><strong>1 hour taught</strong><span>= 1 skill credit</span></div>
+          <div><strong>Explainable</strong><span>match reasons</span></div>
+          <div><strong>Verified</strong><span>work & reviews</span></div>
         </div>
       </section>
+      <StatsBar />
       <section className="feature-grid">
         {FEATURES.map(([icon,title,text]) => (
           <article className="card feature-card" key={title}>
@@ -44,10 +49,10 @@ export default function Landing() {
       <section className="card how-it-works">
         <h2>How it works</h2>
         <ol>
-          <li><strong>Build your profile</strong> — skills you can teach and want to learn.</li>
-          <li><strong>Get matched</strong> — explore students ranked by match percentage.</li>
-          <li><strong>Swap & chat</strong> — send a request; chat unlocks when it is accepted.</li>
-          <li><strong>Complete & review</strong> — mark it done and rate your partner.</li>
+          <li><strong>Build your profile</strong> — skills, availability and learning goals. You start with 2 welcome credits.</li>
+          <li><strong>Get matched intelligently</strong> — a React developer who wants UI design meets a designer who wants React, both free Saturday evenings.</li>
+          <li><strong>Learn in sessions</strong> — schedule mentorship sessions; credits move from learner to teacher on completion.</li>
+          <li><strong>Build together</strong> — collaborate on a real project, then add it to your portfolio with verified endorsements.</li>
         </ol>
       </section>
     </main>

@@ -4,6 +4,7 @@ const asyncHandler = require('../utils/asyncHandler');
 const generateToken = require('../utils/generateToken');
 const { createToken, hashToken } = require('../utils/tokens');
 const { sendVerificationEmail, sendPasswordResetEmail } = require('../services/mailer');
+const { grantStarterCredits } = require('../services/creditService');
 
 const authResponse=(res,status,user)=>res.status(status).json({success:true,token:generateToken(user._id),user});
 
@@ -18,11 +19,13 @@ const issueVerification=async(user)=>{
 // POST /api/auth/register — unverified users may log in, but the UI shows a
 // verification banner with a resend button until the email is verified.
 const register=asyncHandler(async(req,res)=>{
-  const {name,email,password,college,skillsOffered,skillsWanted}=req.body;
+  const {name,email,password,college,skillsOffered,skillsWanted,availability,learningGoals,sessionMode}=req.body;
   if(await User.findOne({email})) throw new ApiError(409,'An account with this email already exists');
-  const user=await User.create({name,email,password,college,skillsOffered,skillsWanted});
+  const user=await User.create({name,email,password,college,skillsOffered,skillsWanted,availability,learningGoals,sessionMode});
+  await grantStarterCredits(user);
+  const fresh=await User.findById(user._id);
   await issueVerification(user);
-  authResponse(res,201,user);
+  authResponse(res,201,fresh);
 });
 const login=asyncHandler(async(req,res)=>{
   const {email,password}=req.body;

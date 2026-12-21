@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { usersApi } from '../services/api';
+import { usersApi, DAYS, TIME_SLOTS } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import Avatar from '../components/Avatar';
@@ -7,6 +7,7 @@ import SkillInput from '../components/SkillInput';
 import StarRating from '../components/StarRating';
 import ConfirmDialog from '../components/ConfirmDialog';
 import VerifiedBadge from '../components/VerifiedBadge';
+import PortfolioSection from '../components/PortfolioSection';
 
 export default function Profile() {
   const { user, setUser } = useAuth();
@@ -21,6 +22,18 @@ export default function Profile() {
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [sessionMode, setSessionMode] = useState(user.sessionMode || 'both');
+  const [learningGoals, setLearningGoals] = useState((user.learningGoals || []).join(', '));
+  const [availability, setAvailability] = useState(() => {
+    const map = {};
+    (user.availability || []).forEach((a) => { map[a.day] = a.slots || []; });
+    return map;
+  });
+  const toggleSlot = (day, slot) => {
+    const current = availability[day] || [];
+    const next = current.includes(slot) ? current.filter((x) => x !== slot) : [...current, slot];
+    setAvailability({ ...availability, [day]: next });
+  };
   const clean = (list) => list.filter((s) => s.name.trim());
   const set = (field) => (e) => setForm({ ...form, [field]:e.target.value });
   const setSocial = (field) => (e) => setForm({ ...form, socialLinks:{ ...form.socialLinks, [field]:e.target.value } });
@@ -53,6 +66,11 @@ export default function Profile() {
     try {
       const d = await usersApi.updateProfile({
         ...form, skillsOffered:clean(skillsOffered), skillsWanted:clean(skillsWanted),
+        sessionMode,
+        learningGoals: learningGoals.split(',').map((g) => g.trim()).filter(Boolean),
+        availability: DAYS
+          .filter((day) => (availability[day] || []).length)
+          .map((day) => ({ day, slots: availability[day] })),
       });
       setUser(d.user);
       toast('Profile saved');
@@ -99,8 +117,37 @@ export default function Profile() {
         </div>
         <SkillInput label="Skills I can teach" skills={skillsOffered} onChange={setSkillsOffered} />
         <SkillInput label="Skills I want to learn" skills={skillsWanted} onChange={setSkillsWanted} />
+        <label>Learning goals (comma separated)
+          <input value={learningGoals} onChange={(e) => setLearningGoals(e.target.value)}
+            placeholder="Build a portfolio, Get an internship" />
+          <span className="muted small">Used by intelligent matching to find students with shared goals.</span>
+        </label>
+        <label>Preferred session mode
+          <select value={sessionMode} onChange={(e) => setSessionMode(e.target.value)}>
+            <option value="both">Online or in person</option>
+            <option value="online">Online only</option>
+            <option value="in-person">In person only</option>
+          </select>
+        </label>
+        <fieldset className="availability-grid">
+          <legend>When are you usually free?</legend>
+          <p className="muted small">Matching uses this to find students free at the same time as you.</p>
+          {DAYS.map((day) => (
+            <div className="availability-row" key={day}>
+              <strong>{day}</strong>
+              {TIME_SLOTS.map((slot) => (
+                <label className="checkbox-label" key={slot}>
+                  <input type="checkbox"
+                    checked={(availability[day] || []).includes(slot)}
+                    onChange={() => toggleSlot(day, slot)} /> {slot}
+                </label>
+              ))}
+            </div>
+          ))}
+        </fieldset>
         <button className="btn btn-primary" disabled={busy}>{busy ? 'Saving…' : 'Save profile'}</button>
       </form>
+      <PortfolioSection userId={user._id} isOwn />
       <ConfirmDialog open={confirmDelete} title="Remove your profile photo?"
         message="Your initials will be shown instead. You can upload a new photo any time."
         confirmLabel="Remove photo" danger onCancel={() => setConfirmDelete(false)} onConfirm={removeAvatar} />

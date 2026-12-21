@@ -13,6 +13,12 @@ import Profile from './pages/Profile';
 import StudentProfile from './pages/StudentProfile';
 import Chat from './pages/Chat';
 import Notifications from './pages/Notifications';
+import Projects from './pages/Projects';
+import ProjectDetail from './pages/ProjectDetail';
+import Sessions from './pages/Sessions';
+import Communities from './pages/Communities';
+import CommunityDetail from './pages/CommunityDetail';
+import Wallet from './pages/Wallet';
 
 export default function App() {
   return (
@@ -31,6 +37,12 @@ export default function App() {
         <Route path="/students/:id" element={<ProtectedRoute><StudentProfile /></ProtectedRoute>} />
         <Route path="/chat" element={<ProtectedRoute><Chat /></ProtectedRoute>} />
         <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
+        <Route path="/projects" element={<ProtectedRoute><Projects /></ProtectedRoute>} />
+        <Route path="/projects/:id" element={<ProtectedRoute><ProjectDetail /></ProtectedRoute>} />
+        <Route path="/sessions" element={<ProtectedRoute><Sessions /></ProtectedRoute>} />
+        <Route path="/communities" element={<ProtectedRoute><Communities /></ProtectedRoute>} />
+        <Route path="/communities/:id" element={<ProtectedRoute><CommunityDetail /></ProtectedRoute>} />
+        <Route path="/wallet" element={<ProtectedRoute><Wallet /></ProtectedRoute>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <footer className="footer">SkillSwap — trade skills, not money. Built with the MERN stack by Nishi Agarwal.</footer>

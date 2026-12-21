@@ -3,7 +3,7 @@ const {body,query}=require('express-validator');
 const c=require('../controllers/userController');
 const {protect}=require('../middleware/auth');
 const validate=require('../middleware/validate');
-const {skillArray,optionalUrl}=require('../middleware/skillValidation');
+const {skillArray,optionalUrl,availabilityValidation,learningGoalsValidation,sessionModeValidation}=require('../middleware/skillValidation');
 const {uploadAvatar}=require('../middleware/upload');
 const User=require('../models/User');
 const router=express.Router();
@@ -24,6 +24,7 @@ router.put('/me',[
   body('experience').optional().isString().trim().isLength({max:200}),
   optionalUrl('socialLinks.github'),optionalUrl('socialLinks.linkedin'),optionalUrl('socialLinks.portfolio'),
   ...skillArray('skillsOffered'),...skillArray('skillsWanted'),
+  ...availabilityValidation,...learningGoalsValidation,sessionModeValidation,
 ],validate,c.updateProfile);
 router.post('/me/avatar',uploadAvatar,c.uploadAvatar);
 router.delete('/me/avatar',c.deleteAvatar);

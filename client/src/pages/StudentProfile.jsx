@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { usersApi, reviewsApi } from '../services/api';
+import { usersApi, reviewsApi, mentorshipsApi } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 import Avatar from '../components/Avatar';
@@ -10,6 +10,8 @@ import UserCard from '../components/UserCard';
 import VerifiedBadge from '../components/VerifiedBadge';
 import EmptyState from '../components/EmptyState';
 import Skeleton from '../components/Skeleton';
+import PortfolioSection from '../components/PortfolioSection';
+import { useToast } from '../context/ToastContext';
 
 export default function StudentProfile() {
   const { id } = useParams();
@@ -18,9 +20,12 @@ export default function StudentProfile() {
   const [student, setStudent] = useState(null);
   const [reviews, setReviews] = useState([]);
   const [error, setError] = useState('');
+  const { toast } = useToast();
+  const [mentorForm, setMentorForm] = useState({ skill: '', message: '', goals: '' });
+  const [mentorBusy, setMentorBusy] = useState(false);
   useEffect(() => {
     Promise.all([usersApi.get(id), reviewsApi.forUser(id)])
-      .then(([u, r]) => { setStudent(u.user); setReviews(r.reviews); })
+      .then(([u, r]) => { setStudent(u.user); setReviews(r.reviews); setMentorForm((f) => ({ ...f, skill: u.user.skillsOffered?.[0]?.name || '' })); })
       .catch((err) => setError(err.message));
   }, [id]);
   if (error) return <main className="page"><p className="form-error">{error}</p></main>;
@@ -42,6 +47,11 @@ export default function StudentProfile() {
               {typeof student.matchPercentage === 'number' && (
                 <span className="match-badge strong">{student.matchPercentage}% match with you</span>
               )}
+              {student.matchReasons?.length > 0 && (
+                <ul className="match-reasons">
+                  {student.matchReasons.map((r) => <li key={r}>✓ {r}</li>)}
+                </ul>
+              )}
             </div>
           </div>
           {student.bio && <p>{student.bio}</p>}
@@ -55,6 +65,15 @@ export default function StudentProfile() {
           )}
           <h3>Can teach</h3>
           <div className="skill-tags">{student.skillsOffered.map((s) => <SkillTag key={s.name} skill={s} />)}</div>
+          {student.learningGoals?.length > 0 && (
+            <p className="small"><strong>Learning goals:</strong> {student.learningGoals.join(' · ')}</p>
+          )}
+          {student.availability?.length > 0 && (
+            <p className="small"><strong>Usually free:</strong>{' '}
+              {student.availability.map((a) => `${a.day} ${a.slots.join('/')}`).join(' · ')}
+              {student.sessionMode ? ` · sessions: ${student.sessionMode}` : ''}
+            </p>
+          )}
           <h3>Wants to learn</h3>
           <div className="skill-tags">{student.skillsWanted.map((s) => <SkillTag key={s.name} skill={s} tone="want" />)}</div>
 
@@ -74,9 +93,44 @@ export default function StudentProfile() {
                 </div>
               </article>
             ))}
+          <PortfolioSection userId={student._id} isOwn={String(student._id) === String(user._id)} />
         </section>
         <aside>
           {String(student._id) !== String(user._id) && <UserCard student={student} currentUser={user} />}
+          {String(student._id) !== String(user._id) && student.skillsOffered?.length > 0 && (
+            <form className="card auth-card" onSubmit={async (e) => {
+              e.preventDefault(); setMentorBusy(true);
+              try {
+                await mentorshipsApi.create({
+                  mentor: student._id, skill: mentorForm.skill, message: mentorForm.message,
+                  goals: mentorForm.goals.split(',').map((g) => g.trim()).filter(Boolean),
+                });
+                toast(`Mentorship requested — ${student.name} will be notified`);
+              } catch (err) { toast(err.message, 'error'); }
+              finally { setMentorBusy(false); }
+            }}>
+              <h3>🧭 Request mentorship</h3>
+              <p className="muted small">
+                Learn in scheduled sessions. You pay 1 skill credit per hour;
+                you currently have {user.creditBalance ?? 0}.
+              </p>
+              <label>Skill
+                <select value={mentorForm.skill}
+                  onChange={(e) => setMentorForm({ ...mentorForm, skill: e.target.value })}>
+                  {student.skillsOffered.map((sk) => <option key={sk.name} value={sk.name}>{sk.name}</option>)}
+                </select></label>
+              <label>Message
+                <textarea rows={2} maxLength={500} value={mentorForm.message}
+                  onChange={(e) => setMentorForm({ ...mentorForm, message: e.target.value })} /></label>
+              <label>Your goals (comma separated)
+                <input value={mentorForm.goals}
+                  onChange={(e) => setMentorForm({ ...mentorForm, goals: e.target.value })}
+                  placeholder="Build a portfolio site" /></label>
+              <button className="btn btn-primary" disabled={mentorBusy}>
+                {mentorBusy ? 'Sending…' : 'Request mentorship'}
+              </button>
+            </form>
+          )}
         </aside>
       </div>
     </main>

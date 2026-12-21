@@ -22,6 +22,12 @@ export default function Navbar() {
           <>
             <NavLink to="/browse">Explore</NavLink>
             <NavLink to="/dashboard">Dashboard</NavLink>
+            <NavLink to="/sessions">Sessions</NavLink>
+            <NavLink to="/projects">Projects</NavLink>
+            <NavLink to="/communities">Communities</NavLink>
+            <NavLink to="/wallet" className="nav-wallet" title="Skill credit balance">
+              🪙 {user.creditBalance ?? 0}
+            </NavLink>
             <NavLink to="/chat" className="nav-chat">
               Chat{unreadMessages > 0 && <span className="count-badge inline">{unreadMessages}</span>}
             </NavLink>
