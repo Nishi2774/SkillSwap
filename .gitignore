@@ -9,4 +9,6 @@ dist/
 coverage/
 # User-uploaded avatars (keep the folder itself)
 server/uploads/avatars/*
+server/uploads/logos/*
+!server/uploads/logos/.gitkeep
 !server/uploads/avatars/.gitkeep
